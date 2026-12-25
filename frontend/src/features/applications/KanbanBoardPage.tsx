@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   Plus,
   X,
@@ -7,6 +8,7 @@ import {
   Clock,
   MessageSquarePlus,
   MapPin,
+  GripVertical,
 } from 'lucide-react';
 import {
   useApplications,
@@ -41,6 +43,8 @@ export const KanbanBoardPage: React.FC = () => {
   const [selectedApp, setSelectedApp] = useState<Application | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [noteInput, setNoteInput] = useState('');
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dragOverCol, setDragOverCol] = useState<string | null>(null);
 
   const [newCompany, setNewCompany] = useState('');
   const [newRole, setNewRole] = useState('');
@@ -155,10 +159,34 @@ export const KanbanBoardPage: React.FC = () => {
         <div className="grid grid-cols-1 gap-4 overflow-x-auto pb-2 md:grid-cols-3 xl:grid-cols-5">
           {COLUMNS.map((col) => {
             const colApps = applications.filter((a) => a.status === col.id);
+            const isDropTarget = dragOverCol === col.id;
             return (
               <div
                 key={col.id}
-                className="flex min-w-[240px] flex-col rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5"
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (dragOverCol !== col.id) setDragOverCol(col.id);
+                }}
+                onDragLeave={() => {
+                  if (dragOverCol === col.id) setDragOverCol(null);
+                }}
+                onDrop={async (e) => {
+                  e.preventDefault();
+                  setDragOverCol(null);
+                  const appId = e.dataTransfer.getData('text/plain') || draggingId;
+                  setDraggingId(null);
+                  if (appId) {
+                    const current = applications.find((a) => a._id === appId);
+                    if (current && current.status !== col.id) {
+                      await handleStatusChange(appId, col.id);
+                    }
+                  }
+                }}
+                className={`flex min-w-[240px] flex-col rounded-xl border p-3.5 transition-colors ${
+                  isDropTarget
+                    ? 'border-[var(--primary)] bg-[var(--primary-light)]/40'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]'
+                }`}
               >
                 <div className="mb-3 flex items-center justify-between border-b border-[var(--border-subtle)] pb-2.5">
                   <div className="flex items-center gap-2">
@@ -178,14 +206,27 @@ export const KanbanBoardPage: React.FC = () => {
                 <div className="flex-1 space-y-2.5">
                   {colApps.length === 0 ? (
                     <div className="rounded-lg border border-dashed border-[var(--border-subtle)] py-6 text-center text-[11px] text-[var(--text-subtle)]">
-                      Empty
+                      Drop card here
                     </div>
                   ) : (
                     colApps.map((app) => (
-                      <div
+                      <motion.div
+                        layout
                         key={app._id}
+                        draggable
+                        onDragStart={(e: any) => {
+                          setDraggingId(app._id);
+                          e.dataTransfer?.setData('text/plain', app._id);
+                        }}
+                        onDragEnd={() => {
+                          setDraggingId(null);
+                          setDragOverCol(null);
+                        }}
+                        whileHover={{ y: -1 }}
                         onClick={() => setSelectedApp(app)}
-                        className="cursor-pointer rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-card)] p-3.5 transition-colors hover:border-[var(--border-strong)]"
+                        className={`cursor-pointer rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-card)] p-3.5 transition-colors hover:border-[var(--border-strong)] ${
+                          draggingId === app._id ? 'opacity-50' : ''
+                        }`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex min-w-0 items-center gap-2.5">
@@ -199,6 +240,7 @@ export const KanbanBoardPage: React.FC = () => {
                               </div>
                             </div>
                           </div>
+                          <GripVertical size={13} className="shrink-0 text-[var(--text-subtle)]" />
                         </div>
 
                         {app.location && (
@@ -234,7 +276,7 @@ export const KanbanBoardPage: React.FC = () => {
                             <Trash2 size={13} />
                           </button>
                         </div>
-                      </div>
+                      </motion.div>
                     ))
                   )}
                 </div>

@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -66,8 +66,11 @@ const TESTIMONIALS = [
   },
 ];
 
+type PreviewTab = 'Overview' | 'Find Jobs' | 'Resume Analysis' | 'Mock Interviews';
+
 export const LandingPage: React.FC = () => {
   const { isAuthenticated } = useAuth();
+  const [previewTab, setPreviewTab] = useState<PreviewTab>('Overview');
 
   return (
     <div className="min-h-screen bg-[#101114] text-[#F5F3EF] selection:bg-[#FF7043]/25 selection:text-[#F5F3EF]">
@@ -190,34 +193,39 @@ export const LandingPage: React.FC = () => {
                 <span className="text-xs font-semibold text-[#F5F3EF]">Workspace</span>
               </div>
               <div className="space-y-1 text-xs">
-                {[
-                  { label: 'Overview', active: true },
-                  { label: 'Find Jobs', active: false },
-                  { label: 'My Applications', active: false },
-                  { label: 'Resume Analysis', active: false },
-                  { label: 'Skill Development', active: false },
-                  { label: 'Mock Interviews', active: false },
-                ].map((item) => (
-                  <div
-                    key={item.label}
-                    className={`rounded-md px-2.5 py-1.5 font-medium ${
-                      item.active
-                        ? 'bg-[#1C1D22] text-[#F5F3EF] ring-1 ring-[#2B2C32]'
-                        : 'text-[#92939B]'
-                    }`}
-                  >
-                    {item.label}
-                  </div>
-                ))}
+                {(['Overview', 'Find Jobs', 'Resume Analysis', 'Mock Interviews'] as PreviewTab[]).map(
+                  (tab) => {
+                    const active = previewTab === tab;
+                    return (
+                      <button
+                        key={tab}
+                        type="button"
+                        onClick={() => setPreviewTab(tab)}
+                        className={`relative flex w-full items-center rounded-md px-2.5 py-1.5 text-left font-medium transition-colors ${
+                          active ? 'text-[#F5F3EF]' : 'text-[#92939B] hover:text-[#F5F3EF]'
+                        }`}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId="landing-preview-tab"
+                            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                            className="absolute inset-0 rounded-md bg-[#1C1D22] ring-1 ring-[#2B2C32]"
+                          />
+                        )}
+                        <span className="relative z-10">{tab}</span>
+                      </button>
+                    );
+                  }
+                )}
               </div>
             </div>
 
             {/* Preview Main Canvas */}
-            <div className="space-y-5 p-6">
+            <div className="min-h-[340px] space-y-5 p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <div className="text-xs font-medium text-[#92939B]">Active Search Pipeline</div>
-                  <div className="text-lg font-semibold text-[#F5F3EF]">Career Overview</div>
+                  <div className="text-xs font-medium text-[#92939B]">Interactive Preview</div>
+                  <div className="text-lg font-semibold text-[#F5F3EF]">{previewTab}</div>
                 </div>
                 <div className="inline-flex items-center gap-2 rounded-md border border-[#2B2C32] bg-[#1C1D22] px-3 py-1.5 text-xs text-[#F5F3EF]">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#22C55E]" />
@@ -225,55 +233,161 @@ export const LandingPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                {[
-                  { label: 'Profile Completion', value: '94%', note: 'Verified skills' },
-                  { label: 'Resume Score', value: '92', note: '+8 this week' },
-                  { label: 'Applications', value: '14', note: '5 active loops' },
-                  { label: 'Interviews', value: '3', note: '2 technical rounds' },
-                ].map((kpi) => (
-                  <div
-                    key={kpi.label}
-                    className="rounded-lg border border-[#2B2C32] bg-[#1C1D22] p-3.5"
+              <AnimatePresence mode="wait">
+                {previewTab === 'Overview' && (
+                  <motion.div
+                    key="Overview"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.18 }}
+                    className="space-y-5"
                   >
-                    <div className="text-[11px] font-medium text-[#92939B]">{kpi.label}</div>
-                    <div className="mt-1 text-xl font-semibold tabular-nums text-[#F5F3EF]">
-                      {kpi.value}
+                    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                      {[
+                        { label: 'Profile Completion', value: '94%', note: 'Verified skills' },
+                        { label: 'Resume Score', value: '92', note: '+8 this week' },
+                        { label: 'Applications', value: '14', note: '5 active loops' },
+                        { label: 'Interviews', value: '3', note: '2 technical rounds' },
+                      ].map((kpi) => (
+                        <div
+                          key={kpi.label}
+                          className="rounded-lg border border-[#2B2C32] bg-[#1C1D22] p-3.5"
+                        >
+                          <div className="text-[11px] font-medium text-[#92939B]">{kpi.label}</div>
+                          <div className="mt-1 text-xl font-semibold tabular-nums text-[#F5F3EF]">
+                            {kpi.value}
+                          </div>
+                          <div className="mt-0.5 text-[11px] text-[#92939B]">{kpi.note}</div>
+                        </div>
+                      ))}
                     </div>
-                    <div className="mt-0.5 text-[11px] text-[#92939B]">{kpi.note}</div>
-                  </div>
-                ))}
-              </div>
 
-              <div className="rounded-lg border border-[#2B2C32] bg-[#1C1D22]">
-                <div className="flex items-center justify-between border-b border-[#2B2C32] px-4 py-2.5 text-xs font-medium text-[#92939B]">
-                  <span>Top Matched Opportunities</span>
-                  <span>Skill Alignment</span>
-                </div>
-                <div className="divide-y divide-[#2B2C32]">
-                  {[
-                    { role: 'Senior Frontend Engineer', company: 'Linear', loc: 'Remote', fit: '94%' },
-                    { role: 'Staff Systems Engineer', company: 'Stripe', loc: 'San Francisco, CA', fit: '91%' },
-                    { role: 'Product Engineer', company: 'Raycast', loc: 'London / Remote', fit: '88%' },
-                  ].map((row) => (
-                    <div
-                      key={row.role}
-                      className="flex items-center justify-between px-4 py-2.5 text-xs"
-                    >
-                      <div>
-                        <span className="font-medium text-[#F5F3EF]">{row.role}</span>
-                        <span className="mx-2 text-[#2B2C32]">•</span>
-                        <span className="text-[#92939B]">
-                          {row.company} · {row.loc}
+                    <div className="rounded-lg border border-[#2B2C32] bg-[#1C1D22]">
+                      <div className="flex items-center justify-between border-b border-[#2B2C32] px-4 py-2.5 text-xs font-medium text-[#92939B]">
+                        <span>Top Matched Opportunities</span>
+                        <span>Skill Alignment</span>
+                      </div>
+                      <div className="divide-y divide-[#2B2C32]">
+                        {[
+                          { role: 'Senior Frontend Engineer', company: 'Linear', loc: 'Remote', fit: '94%' },
+                          { role: 'Staff Systems Engineer', company: 'Stripe', loc: 'San Francisco, CA', fit: '91%' },
+                          { role: 'Product Engineer', company: 'Raycast', loc: 'London / Remote', fit: '88%' },
+                        ].map((row) => (
+                          <div
+                            key={row.role}
+                            className="flex items-center justify-between px-4 py-2.5 text-xs"
+                          >
+                            <div>
+                              <span className="font-medium text-[#F5F3EF]">{row.role}</span>
+                              <span className="mx-2 text-[#2B2C32]">•</span>
+                              <span className="text-[#92939B]">
+                                {row.company} · {row.loc}
+                              </span>
+                            </div>
+                            <span className="rounded border border-[#FF7043]/30 bg-[#FF7043]/12 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#FF7043]">
+                              {row.fit}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+
+                {previewTab === 'Find Jobs' && (
+                  <motion.div
+                    key="Find Jobs"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.18 }}
+                    className="space-y-3"
+                  >
+                    {[
+                      { role: 'Senior Frontend Engineer', company: 'Linear', comp: '$165k - $195k', fit: '94%', tags: ['React', 'TypeScript', 'Design Systems'] },
+                      { role: 'Full Stack Product Engineer', company: 'Vercel', comp: '$155k - $185k', fit: '91%', tags: ['Next.js', 'Node.js', 'Edge'] },
+                      { role: 'Backend API Engineer', company: 'Stripe', comp: '$170k - $205k', fit: '89%', tags: ['TypeScript', 'PostgreSQL', 'Distributed Systems'] },
+                    ].map((j) => (
+                      <div key={j.role} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#2B2C32] bg-[#1C1D22] p-4 text-xs">
+                        <div>
+                          <div className="font-semibold text-[#F5F3EF]">{j.role}</div>
+                          <div className="mt-0.5 text-[#92939B]">{j.company} · {j.comp}</div>
+                          <div className="mt-2 flex gap-1.5">
+                            {j.tags.map((t) => (
+                              <span key={t} className="rounded border border-[#2B2C32] bg-[#101114] px-2 py-0.5 text-[10px] text-[#92939B]">{t}</span>
+                            ))}
+                          </div>
+                        </div>
+                        <span className="rounded border border-[#FF7043]/35 bg-[#FF7043]/12 px-2.5 py-1 font-mono text-[11px] font-semibold text-[#FF7043]">
+                          {j.fit} match
                         </span>
                       </div>
-                      <span className="rounded border border-[#FF7043]/30 bg-[#FF7043]/12 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#FF7043]">
-                        {row.fit}
-                      </span>
+                    ))}
+                  </motion.div>
+                )}
+
+                {previewTab === 'Resume Analysis' && (
+                  <motion.div
+                    key="Resume Analysis"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.18 }}
+                    className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+                  >
+                    <div className="rounded-lg border border-[#2B2C32] bg-[#1C1D22] p-4 text-xs">
+                      <div className="text-[#92939B]">Categorized Skills Verified</div>
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {['TypeScript', 'React', 'Node.js', 'PostgreSQL', 'Docker', 'System Design'].map((s) => (
+                          <span key={s} className="rounded border border-[#22C55E]/30 bg-[#22C55E]/10 px-2 py-0.5 text-[11px] font-medium text-[#22C55E]">
+                            ✓ {s}
+                          </span>
+                        ))}
+                      </div>
                     </div>
-                  ))}
-                </div>
-              </div>
+                    <div className="rounded-lg border border-[#2B2C32] bg-[#1C1D22] p-4 text-xs">
+                      <div className="text-[#92939B]">ATS Audit Breakdown</div>
+                      <div className="mt-3 space-y-2">
+                        {[
+                          { label: 'Parseability', val: '94/100' },
+                          { label: 'Quantified Impact', val: '89/100' },
+                          { label: 'Brevity', val: '91/100' },
+                        ].map((m) => (
+                          <div key={m.label} className="flex justify-between font-mono">
+                            <span className="text-[#92939B]">{m.label}</span>
+                            <span className="text-[#F5F3EF]">{m.val}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+
+                {previewTab === 'Mock Interviews' && (
+                  <motion.div
+                    key="Mock Interviews"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.18 }}
+                    className="space-y-3 text-xs"
+                  >
+                    <div className="rounded-lg border border-[#2B2C32] bg-[#1C1D22] p-4">
+                      <div className="font-mono text-[10px] uppercase text-[#FF7043]">Expected Question</div>
+                      <div className="mt-1.5 font-medium text-[#F5F3EF]">
+                        How do you diagnose and eliminate unnecessary re-renders in a large React app?
+                      </div>
+                    </div>
+                    <div className="rounded-lg border border-[#22C55E]/30 bg-[#1C1D22] p-4">
+                      <div className="font-mono text-[10px] uppercase text-[#22C55E]">Model Answer & Key Points</div>
+                      <div className="mt-1.5 leading-relaxed text-[#92939B]">
+                        Profile first with React DevTools Profiler, co-locate state closer to leaf nodes, split fast-changing contexts, and virtualize long lists.
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           </div>
         </motion.div>

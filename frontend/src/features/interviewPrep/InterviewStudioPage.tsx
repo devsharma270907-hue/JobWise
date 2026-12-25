@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   MessageSquare,
   Send,
@@ -265,148 +266,167 @@ export const InterviewStudioPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="my-5 space-y-4">
-                {/* Expected Question */}
-                <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] p-4">
-                  <div className="mb-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--primary)]">
-                    Expected Interview Question
-                  </div>
-                  <p className="text-sm font-medium leading-relaxed text-[var(--text-main)]">
-                    {activeQuestion.question}
-                  </p>
-                  {activeQuestion.context && (
-                    <p className="mt-2 text-xs text-[var(--text-muted)]">
-                      What interviewers look for: {activeQuestion.context}
-                    </p>
-                  )}
-                </div>
-
-                {/* Appropriate Expected Answer */}
-                {activeQuestion.expectedAnswer && (
-                  <div className="rounded-lg border border-[var(--success)]/30 bg-[var(--bg-surface)] p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--success)]">
-                        <BookOpen size={13} />
-                        Appropriate Model Answer
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setShowExpectedByKey((prev) => ({
-                            ...prev,
-                            [expectedKey]: !showExpected,
-                          }))
-                        }
-                        className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-main)]"
-                      >
-                        {showExpected ? <EyeOff size={12} /> : <Eye size={12} />}
-                        <span>{showExpected ? 'Hide Answer' : 'Show Answer'}</span>
-                      </button>
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={`${activeSession._id}-${activeQuestion.id}`}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  className="my-5 space-y-4"
+                >
+                  {/* Expected Question */}
+                  <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] p-4">
+                    <div className="mb-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--primary)]">
+                      Expected Interview Question
                     </div>
-
-                    {showExpected && (
-                      <div className="mt-3 space-y-3">
-                        <p className="whitespace-pre-line text-xs leading-relaxed text-[var(--text-main)]">
-                          {activeQuestion.expectedAnswer}
-                        </p>
-
-                        {activeQuestion.keyPoints && activeQuestion.keyPoints.length > 0 && (
-                          <div className="border-t border-[var(--border-subtle)] pt-3">
-                            <div className="mb-1.5 text-[11px] font-semibold text-[var(--text-muted)]">
-                              Key Talking Points
-                            </div>
-                            <ul className="space-y-1">
-                              {activeQuestion.keyPoints.map((kp, idx) => (
-                                <li
-                                  key={idx}
-                                  className="flex items-start gap-1.5 text-xs text-[var(--text-muted)]"
-                                >
-                                  <CheckCircle2
-                                    size={12}
-                                    className="mt-0.5 shrink-0 text-[var(--success)]"
-                                  />
-                                  <span>{kp}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        )}
-                      </div>
+                    <p className="text-sm font-medium leading-relaxed text-[var(--text-main)]">
+                      {activeQuestion.question}
+                    </p>
+                    {activeQuestion.context && (
+                      <p className="mt-2 text-xs text-[var(--text-muted)]">
+                        What interviewers look for: {activeQuestion.context}
+                      </p>
                     )}
                   </div>
-                )}
 
-                {/* Candidate Practice Answers + Evaluations */}
-                {activeQuestion.userAnswers.map((ans, idx) => (
-                  <div key={idx} className="space-y-3">
-                    <div className="ml-6 rounded-lg border border-[var(--primary)]/30 bg-[var(--primary-light)] p-4">
-                      <div className="mb-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--primary)]">
-                        Your Practice Response
-                      </div>
-                      <p className="whitespace-pre-line text-xs leading-relaxed text-[var(--text-main)]">
-                        {ans.answer}
-                      </p>
-                    </div>
-
-                    <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-[var(--text-main)]">
-                          Evaluation Summary
+                  {/* Appropriate Expected Answer */}
+                  {activeQuestion.expectedAnswer && (
+                    <div className="rounded-lg border border-[var(--success)]/30 bg-[var(--bg-surface)] p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--success)]">
+                          <BookOpen size={13} />
+                          Appropriate Model Answer
                         </span>
-                        <span
-                          className={`rounded border px-2 py-0.5 font-mono text-xs font-semibold ${
-                            ans.score >= 75
-                              ? 'border-[var(--success)]/35 bg-[var(--success-light)] text-[var(--success)]'
-                              : ans.score >= 50
-                              ? 'border-[var(--warning)]/35 bg-[var(--warning-light)] text-[var(--warning)]'
-                              : 'border-[var(--danger)]/35 bg-[var(--danger-light)] text-[var(--danger)]'
-                          }`}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setShowExpectedByKey((prev) => ({
+                              ...prev,
+                              [expectedKey]: !showExpected,
+                            }))
+                          }
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-main)]"
                         >
-                          {ans.score} / 100
-                        </span>
+                          {showExpected ? <EyeOff size={12} /> : <Eye size={12} />}
+                          <span>{showExpected ? 'Hide Answer' : 'Show Answer'}</span>
+                        </button>
                       </div>
 
-                      <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-                        <div className="space-y-1">
-                          <div className="text-[11px] font-semibold text-[var(--success)]">
-                            Strengths
-                          </div>
-                          {ans.strengths.map((s, i) => (
-                            <div
-                              key={i}
-                              className="flex items-start gap-1.5 text-xs text-[var(--text-muted)]"
-                            >
-                              <CheckCircle2
-                                size={12}
-                                className="mt-0.5 shrink-0 text-[var(--success)]"
-                              />
-                              <span>{s}</span>
+                      <AnimatePresence initial={false}>
+                        {showExpected && (
+                          <motion.div
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            transition={{ duration: 0.2 }}
+                            className="overflow-hidden"
+                          >
+                            <div className="mt-3 space-y-3">
+                              <p className="whitespace-pre-line text-xs leading-relaxed text-[var(--text-main)]">
+                                {activeQuestion.expectedAnswer}
+                              </p>
+
+                              {activeQuestion.keyPoints && activeQuestion.keyPoints.length > 0 && (
+                                <div className="border-t border-[var(--border-subtle)] pt-3">
+                                  <div className="mb-1.5 text-[11px] font-semibold text-[var(--text-muted)]">
+                                    Key Talking Points
+                                  </div>
+                                  <ul className="space-y-1">
+                                    {activeQuestion.keyPoints.map((kp, idx) => (
+                                      <li
+                                        key={idx}
+                                        className="flex items-start gap-1.5 text-xs text-[var(--text-muted)]"
+                                      >
+                                        <CheckCircle2
+                                          size={12}
+                                          className="mt-0.5 shrink-0 text-[var(--success)]"
+                                        />
+                                        <span>{kp}</span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
                             </div>
-                          ))}
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  )}
+
+                  {/* Candidate Practice Answers + Evaluations */}
+                  {activeQuestion.userAnswers.map((ans, idx) => (
+                    <div key={idx} className="space-y-3">
+                      <div className="ml-6 rounded-lg border border-[var(--primary)]/30 bg-[var(--primary-light)] p-4">
+                        <div className="mb-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--primary)]">
+                          Your Practice Response
+                        </div>
+                        <p className="whitespace-pre-line text-xs leading-relaxed text-[var(--text-main)]">
+                          {ans.answer}
+                        </p>
+                      </div>
+
+                      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-semibold text-[var(--text-main)]">
+                            Evaluation Summary
+                          </span>
+                          <span
+                            className={`rounded border px-2 py-0.5 font-mono text-xs font-semibold ${
+                              ans.score >= 75
+                                ? 'border-[var(--success)]/35 bg-[var(--success-light)] text-[var(--success)]'
+                                : ans.score >= 50
+                                ? 'border-[var(--warning)]/35 bg-[var(--warning-light)] text-[var(--warning)]'
+                                : 'border-[var(--danger)]/35 bg-[var(--danger-light)] text-[var(--danger)]'
+                            }`}
+                          >
+                            {ans.score} / 100
+                          </span>
                         </div>
 
-                        <div className="space-y-1">
-                          <div className="text-[11px] font-semibold text-[var(--warning)]">
-                            Improvements
-                          </div>
-                          {ans.improvements.map((imp, i) => (
-                            <div
-                              key={i}
-                              className="flex items-start gap-1.5 text-xs text-[var(--text-muted)]"
-                            >
-                              <AlertTriangle
-                                size={12}
-                                className="mt-0.5 shrink-0 text-[var(--warning)]"
-                              />
-                              <span>{imp}</span>
+                        <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+                          <div className="space-y-1">
+                            <div className="text-[11px] font-semibold text-[var(--success)]">
+                              Strengths
                             </div>
-                          ))}
+                            {ans.strengths.map((s, i) => (
+                              <div
+                                key={i}
+                                className="flex items-start gap-1.5 text-xs text-[var(--text-muted)]"
+                              >
+                                <CheckCircle2
+                                  size={12}
+                                  className="mt-0.5 shrink-0 text-[var(--success)]"
+                                />
+                                <span>{s}</span>
+                              </div>
+                            ))}
+                          </div>
+
+                          <div className="space-y-1">
+                            <div className="text-[11px] font-semibold text-[var(--warning)]">
+                              Improvements
+                            </div>
+                            {ans.improvements.map((imp, i) => (
+                              <div
+                                key={i}
+                                className="flex items-start gap-1.5 text-xs text-[var(--text-muted)]"
+                              >
+                                <AlertTriangle
+                                  size={12}
+                                  className="mt-0.5 shrink-0 text-[var(--warning)]"
+                                />
+                                <span>{imp}</span>
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </motion.div>
+              </AnimatePresence>
 
               {/* Optional Text Practice Composer */}
               <form

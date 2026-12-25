@@ -10,10 +10,12 @@ import {
   ExternalLink,
   Mail,
   MapPin,
+  MessageSquare,
   XCircle,
 } from 'lucide-react';
 import { useJobs, type EnrichedJobItem } from '../../lib/api/jobs';
 import { useApplications, useCreateApplication } from '../../lib/api/applications';
+import { useGenerateInterview } from '../../lib/api/interviewPrep';
 import { PageTransition, SkeletonBlock } from '../../components/ui/MotionPrimitives';
 import { CompanyAvatar } from '../../components/ui/CompanyAvatar';
 
@@ -26,6 +28,7 @@ export const JobDetailsPage: React.FC = () => {
   const { data: jobsResponse, isLoading } = useJobs({ limit: 50 });
   const { data: appData } = useApplications();
   const createAppMutation = useCreateApplication();
+  const generateInterviewMutation = useGenerateInterview();
   const [notice, setNotice] = useState<string | null>(null);
 
   const item =
@@ -56,6 +59,17 @@ export const JobDetailsPage: React.FC = () => {
     } catch {
       setNotice('This role is already in your applications.');
     }
+  };
+
+  const handlePrepInterview = async () => {
+    if (!item) return;
+    await generateInterviewMutation.mutateAsync({
+      jobId: item.job._id,
+      jobTitle: item.job.title,
+      company: item.job.company,
+      description: item.job.description,
+    });
+    navigate('/interview-prep');
   };
 
   if (isLoading && !item) {
@@ -153,6 +167,18 @@ export const JobDetailsPage: React.FC = () => {
           >
             <span>{existingApp?.status === 'applied' ? 'Applied' : 'Apply & Track'}</span>
             <ArrowUpRight size={14} />
+          </button>
+
+          <button
+            type="button"
+            disabled={generateInterviewMutation.isPending}
+            onClick={handlePrepInterview}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--text-main)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)] disabled:opacity-60"
+          >
+            <MessageSquare size={14} />
+            <span>
+              {generateInterviewMutation.isPending ? 'Generating...' : 'Prep Interview'}
+            </span>
           </button>
 
           {job.externalUrl && (

@@ -35,8 +35,10 @@ export const useExportUserData = () => {
 
 export const useDeleteAccount = () => {
   return useMutation({
-    mutationFn: async () => {
-      const res = await client.delete('/users/me');
+    mutationFn: async (confirmationText: string = 'DELETE MY ACCOUNT') => {
+      const res = await client.delete('/users/me', {
+        data: { confirmationText },
+      });
       return res.data;
     },
   });

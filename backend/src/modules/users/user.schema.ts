@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 export const updateProfileSchema = z.object({
   name: z.string().min(2).max(100).optional(),
+  role: z.enum(['student', 'switcher', 'freelancer']).optional(),
   targetRoles: z.array(z.string()).optional(),
   targetLocations: z.array(z.string()).optional(),
   preferredComp: z.string().optional(),

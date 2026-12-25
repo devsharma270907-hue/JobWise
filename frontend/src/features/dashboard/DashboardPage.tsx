@@ -22,7 +22,9 @@ import { useInterviewSessions } from '../../lib/api/interviewPrep';
 import {
   AnimatedNumber,
   PageTransition,
+  ReadinessGauge,
   SkeletonBlock,
+  SpotlightCard,
   StaggerGroup,
   StaggerItem,
 } from '../../components/ui/MotionPrimitives';
@@ -187,10 +189,9 @@ export const DashboardPage: React.FC = () => {
       ) : (
         <StaggerGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StaggerItem>
-            <motion.div
-              whileHover={{ y: -2 }}
+            <SpotlightCard
               onClick={() => navigate('/profile')}
-              className="card-surface card-interactive relative overflow-hidden p-5"
+              className="p-5"
             >
               <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#FF7043] to-transparent" />
               <div className="flex items-center justify-between text-xs font-medium text-[var(--text-muted)]">
@@ -210,14 +211,13 @@ export const DashboardPage: React.FC = () => {
                   className="h-full rounded-full bg-[var(--primary)]"
                 />
               </div>
-            </motion.div>
+            </SpotlightCard>
           </StaggerItem>
 
           <StaggerItem>
-            <motion.div
-              whileHover={{ y: -2 }}
+            <SpotlightCard
               onClick={() => navigate('/resume')}
-              className="card-surface card-interactive relative overflow-hidden p-5"
+              className="p-5"
             >
               <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#22C55E] to-transparent" />
               <div className="flex items-center justify-between text-xs font-medium text-[var(--text-muted)]">
@@ -232,14 +232,13 @@ export const DashboardPage: React.FC = () => {
               <p className="mt-2.5 truncate text-xs text-[var(--text-muted)]">
                 {activeResume ? activeResume.fileName : 'Upload PDF or DOCX to audit'}
               </p>
-            </motion.div>
+            </SpotlightCard>
           </StaggerItem>
 
           <StaggerItem>
-            <motion.div
-              whileHover={{ y: -2 }}
+            <SpotlightCard
               onClick={() => navigate('/applications')}
-              className="card-surface card-interactive relative overflow-hidden p-5"
+              className="p-5"
             >
               <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#38BDF8] to-transparent" />
               <div className="flex items-center justify-between text-xs font-medium text-[var(--text-muted)]">
@@ -254,14 +253,13 @@ export const DashboardPage: React.FC = () => {
               <p className="mt-2.5 text-xs text-[var(--text-muted)]">
                 {counts.applied || 0} applied · {counts.offer || 0} selected
               </p>
-            </motion.div>
+            </SpotlightCard>
           </StaggerItem>
 
           <StaggerItem>
-            <motion.div
-              whileHover={{ y: -2 }}
+            <SpotlightCard
               onClick={() => navigate('/applications')}
-              className="card-surface card-interactive relative overflow-hidden p-5"
+              className="p-5"
             >
               <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#F59E0B] to-transparent" />
               <div className="flex items-center justify-between text-xs font-medium text-[var(--text-muted)]">
@@ -276,7 +274,7 @@ export const DashboardPage: React.FC = () => {
               <p className="mt-2.5 text-xs text-[var(--text-muted)]">
                 {interviewsScheduled > 0 ? 'Practice in Mock Interviews' : 'No active loops yet'}
               </p>
-            </motion.div>
+            </SpotlightCard>
           </StaggerItem>
         </StaggerGroup>
       )}
@@ -430,11 +428,12 @@ export const DashboardPage: React.FC = () => {
               Live readiness indicators computed from your resume, skills, applications, and interview practice
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-[var(--text-muted)]">Overall Readiness</span>
-            <span className="rounded-md border border-[var(--primary)]/35 bg-[var(--primary-light)] px-2.5 py-1 font-mono text-xs font-semibold text-[var(--primary)]">
-              {careerReadiness}%
-            </span>
+          <div className="flex items-center gap-3">
+            <div className="text-right">
+              <div className="text-xs font-medium text-[var(--text-main)]">Overall Readiness</div>
+              <div className="text-[11px] text-[var(--text-muted)]">Live career score</div>
+            </div>
+            <ReadinessGauge value={careerReadiness} size={62} strokeWidth={5} />
           </div>
         </div>
 
