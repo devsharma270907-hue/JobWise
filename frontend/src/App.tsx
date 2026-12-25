@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MotionConfig } from 'framer-motion';
 import { AuthProvider } from './auth/AuthProvider';
 import { ThemeProvider } from './lib/theme/ThemeProvider';
 import { RequireAuth } from './auth/RequireAuth';
@@ -32,7 +33,8 @@ const queryClient = new QueryClient({
 export const App: React.FC = () => {
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
+      <MotionConfig reducedMotion="user">
+        <ThemeProvider>
         <AuthProvider>
           <BrowserRouter>
             <Routes>
@@ -68,6 +70,7 @@ export const App: React.FC = () => {
           </BrowserRouter>
         </AuthProvider>
       </ThemeProvider>
+      </MotionConfig>
     </QueryClientProvider>
   );
 };

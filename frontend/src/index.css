@@ -71,3 +71,18 @@
   border-color: var(--border-strong);
   background: var(--bg-surface-hover);
 }
+
+.ambient-backdrop {
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -15%, rgba(255, 112, 67, 0.06), transparent 65%),
+    radial-gradient(ellipse 60% 40% at 90% 0%, rgba(245, 243, 239, 0.025), transparent 60%);
+}
+
+[data-theme="light"] .ambient-backdrop {
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -15%, rgba(255, 112, 67, 0.06), transparent 65%);
+}
+
+.noise-overlay {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.028'/%3E%3C/svg%3E");
+}

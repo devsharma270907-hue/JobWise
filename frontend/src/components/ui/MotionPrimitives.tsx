@@ -8,7 +8,47 @@ export const PageTransition: React.FC<{ children: React.ReactNode; className?: s
   <motion.div
     initial={{ opacity: 0, y: 8 }}
     animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+    transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+    className={className}
+  >
+    {children}
+  </motion.div>
+);
+
+export const StaggerGroup: React.FC<{ children: React.ReactNode; className?: string }> = ({
+  children,
+  className = '',
+}) => (
+  <motion.div
+    initial="hidden"
+    animate="show"
+    variants={{
+      hidden: {},
+      show: {
+        transition: {
+          staggerChildren: 0.05,
+        },
+      },
+    }}
+    className={className}
+  >
+    {children}
+  </motion.div>
+);
+
+export const StaggerItem: React.FC<{ children: React.ReactNode; className?: string }> = ({
+  children,
+  className = '',
+}) => (
+  <motion.div
+    variants={{
+      hidden: { opacity: 0, y: 10 },
+      show: {
+        opacity: 1,
+        y: 0,
+        transition: { duration: 0.24, ease: [0.22, 1, 0.36, 1] },
+      },
+    }}
     className={className}
   >
     {children}
@@ -23,7 +63,7 @@ export const AnimatedNumber: React.FC<{ value: number; suffix?: string }> = ({
 
   useEffect(() => {
     if (value === 0) return;
-    const duration = 450;
+    const duration = 500;
     const startTime = performance.now();
     let frame = 0;
 

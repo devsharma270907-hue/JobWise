@@ -3,19 +3,23 @@ import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { CommandPalette } from './CommandPalette';
+import { AICareerAssistant } from './AICareerAssistant';
 
 export const AppLayout: React.FC = () => {
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-[var(--bg-app)] text-[var(--text-main)]">
+    <div className="ambient-backdrop relative flex min-h-screen bg-[var(--bg-app)] text-[var(--text-main)]">
+      <div className="noise-overlay pointer-events-none fixed inset-0 z-0" aria-hidden="true" />
+
       <Sidebar
         mobileOpen={mobileNavOpen}
         onCloseMobile={() => setMobileNavOpen(false)}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col">
         <Header
           onOpenCommandPalette={() => setCommandPaletteOpen(true)}
           onOpenMobileNav={() => setMobileNavOpen(true)}
@@ -30,7 +34,11 @@ export const AppLayout: React.FC = () => {
       <CommandPalette
         isOpen={commandPaletteOpen}
         onClose={() => setCommandPaletteOpen(false)}
+        onToggle={() => setCommandPaletteOpen((prev) => !prev)}
+        onOpenAssistant={() => setAssistantOpen(true)}
       />
+
+      <AICareerAssistant open={assistantOpen} onOpenChange={setAssistantOpen} />
     </div>
   );
 };

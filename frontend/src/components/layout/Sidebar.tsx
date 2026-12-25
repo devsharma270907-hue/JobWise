@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutGrid,
   Search,
@@ -57,10 +58,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onCloseMob
             onClick={onCloseMobile}
             className="flex items-center overflow-hidden text-[var(--text-main)] no-underline"
           >
-            <JobWiseLogo
-              variant={isCollapsed ? 'symbol' : 'horizontal'}
-              size="sm"
-            />
+            <JobWiseLogo variant={isCollapsed ? 'symbol' : 'horizontal'} size="sm" />
           </NavLink>
 
           {isMobile ? (
@@ -95,26 +93,38 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onCloseMob
                 onClick={onCloseMobile}
                 title={isCollapsed ? item.label : undefined}
                 className={({ isActive }) =>
-                  `group flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13.5px] font-medium transition-colors ${
+                  `relative flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13.5px] font-medium transition-colors ${
                     isCollapsed ? 'justify-center' : ''
                   } ${
                     isActive
-                      ? 'bg-[var(--bg-surface-card)] text-[var(--text-main)] ring-1 ring-[var(--border-subtle)]'
-                      : 'text-[var(--text-muted)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-main)]'
+                      ? 'text-[var(--text-main)]'
+                      : 'text-[var(--text-muted)] hover:bg-[var(--bg-surface-hover)]/70 hover:text-[var(--text-main)]'
                   }`
                 }
               >
                 {({ isActive }) => (
                   <>
+                    {isActive && (
+                      <motion.span
+                        layoutId={isMobile ? 'sidebar-pill-mobile' : 'sidebar-pill-desktop'}
+                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                        className="absolute inset-0 rounded-md bg-[var(--bg-surface-card)] ring-1 ring-[var(--border-subtle)]"
+                      />
+                    )}
+                    {isActive && !isCollapsed && (
+                      <motion.span
+                        layoutId={isMobile ? 'sidebar-accent-mobile' : 'sidebar-accent-desktop'}
+                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                        className="absolute top-1.5 bottom-1.5 left-0 w-[2.5px] rounded-full bg-[var(--primary)]"
+                      />
+                    )}
                     <Icon
                       size={16}
-                      className={`shrink-0 transition-colors ${
-                        isActive
-                          ? 'text-[var(--primary)]'
-                          : 'text-[var(--text-subtle)] group-hover:text-[var(--text-main)]'
+                      className={`relative z-10 shrink-0 transition-transform duration-150 ${
+                        isActive ? 'text-[var(--primary)]' : 'text-[var(--text-subtle)]'
                       }`}
                     />
-                    {!isCollapsed && <span>{item.label}</span>}
+                    {!isCollapsed && <span className="relative z-10 truncate">{item.label}</span>}
                   </>
                 )}
               </NavLink>
@@ -184,28 +194,38 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onCloseMob
 
   return (
     <>
-      {/* Desktop Sticky Sidebar */}
-      <aside
-        className={`sticky top-0 hidden h-screen shrink-0 border-r border-[var(--border-subtle)] transition-[width] duration-200 md:block ${
-          collapsed ? 'w-[72px]' : 'w-[244px]'
-        }`}
+      <motion.aside
+        animate={{ width: collapsed ? 72 : 244 }}
+        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+        className="sticky top-0 hidden h-screen shrink-0 border-r border-[var(--border-subtle)] md:block"
       >
         {renderSidebarBody(false)}
-      </aside>
+      </motion.aside>
 
-      {/* Mobile Drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex md:hidden">
-          <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs"
-            onClick={onCloseMobile}
-            aria-hidden="true"
-          />
-          <aside className="relative z-10 h-full w-[260px] border-r border-[var(--border-subtle)]">
-            {renderSidebarBody(true)}
-          </aside>
-        </div>
-      )}
+      <AnimatePresence>
+        {mobileOpen && (
+          <div className="fixed inset-0 z-50 flex md:hidden">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+              onClick={onCloseMobile}
+              aria-hidden="true"
+            />
+            <motion.aside
+              initial={{ x: -260 }}
+              animate={{ x: 0 }}
+              exit={{ x: -260 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="relative z-10 h-full w-[260px] border-r border-[var(--border-subtle)]"
+            >
+              {renderSidebarBody(true)}
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
     </>
   );
 };
