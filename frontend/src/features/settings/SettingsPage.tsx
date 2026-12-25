@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Moon, Sun, Laptop, Download, Trash2, Check, Zap, X, AlertCircle } from 'lucide-react';
 import { useTheme, THEME_PRESETS, type ThemeMode } from '../../lib/theme/ThemeProvider';
 import { useAuth } from '../../auth/AuthProvider';
@@ -144,10 +145,12 @@ export const SettingsPage: React.FC = () => {
             </span>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-[var(--border-subtle)]">
-            <div
-              className="h-full rounded-full transition-all duration-300"
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{ width: `${rawUsedPercent > 0 ? Math.max(2, rawUsedPercent) : 0}%` }}
+              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+              className="h-full rounded-full"
               style={{
-                width: `${rawUsedPercent > 0 ? Math.max(2, rawUsedPercent) : 0}%`,
                 backgroundColor: rawUsedPercent > 85 ? 'var(--danger)' : 'var(--primary)',
               }}
             />
@@ -189,15 +192,24 @@ export const SettingsPage: React.FC = () => {
         </div>
       </div>
 
-      {showDeleteModal && (
-        <div
-          onClick={() => setShowDeleteModal(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 px-4 backdrop-blur-xs"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-card)] p-6 shadow-2xl"
+      <AnimatePresence>
+        {showDeleteModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            onClick={() => setShowDeleteModal(false)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 px-4 backdrop-blur-xs"
           >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.97, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.97, y: 8 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-card)] p-6 shadow-2xl"
+            >
             <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
               <h3 className="text-base font-semibold text-[var(--text-main)]">
                 Delete Account
@@ -252,9 +264,10 @@ export const SettingsPage: React.FC = () => {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </PageTransition>
   );
 };

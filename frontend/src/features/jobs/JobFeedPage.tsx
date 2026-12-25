@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   Search,
   MapPin,
@@ -13,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useJobs, type EnrichedJobItem } from '../../lib/api/jobs';
 import { useApplications, useCreateApplication } from '../../lib/api/applications';
-import { PageTransition, SkeletonBlock } from '../../components/ui/MotionPrimitives';
+import { PageTransition, SkeletonBlock, SpotlightCard } from '../../components/ui/MotionPrimitives';
 import { CompanyAvatar } from '../../components/ui/CompanyAvatar';
 
 export const JobFeedPage: React.FC = () => {
@@ -140,14 +141,22 @@ export const JobFeedPage: React.FC = () => {
         </div>
       </div>
 
-      {feedbackBanner && (
-        <div className="flex items-center justify-between rounded-lg border border-[var(--primary)]/35 bg-[var(--primary-light)] px-4 py-2.5 text-xs font-medium text-[var(--primary)]">
-          <span>{feedbackBanner}</span>
-          <button type="button" onClick={() => setFeedbackBanner(null)}>
-            <X size={14} />
-          </button>
-        </div>
-      )}
+      <AnimatePresence>
+        {feedbackBanner && (
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.18 }}
+            className="flex items-center justify-between rounded-lg border border-[var(--primary)]/35 bg-[var(--primary-light)] px-4 py-2.5 text-xs font-medium text-[var(--primary)]"
+          >
+            <span>{feedbackBanner}</span>
+            <button type="button" onClick={() => setFeedbackBanner(null)}>
+              <X size={14} />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Search & Filters */}
       <div className="card-surface space-y-3 p-4">
@@ -277,86 +286,90 @@ export const JobFeedPage: React.FC = () => {
             const fit = match?.fitScore ?? 85;
 
             return (
-              <div
+              <SpotlightCard
                 key={job._id}
-                className="card-surface flex flex-col justify-between gap-4 p-5 transition-colors hover:border-[var(--border-strong)] lg:flex-row lg:items-center"
+                className="p-5"
               >
-                <div
-                  onClick={() => navigate(`/jobs/${job._id}`, { state: item })}
-                  className="flex min-w-0 flex-1 cursor-pointer items-start gap-4"
-                >
-                  <CompanyAvatar company={job.company} size="lg" />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <h3 className="text-base font-semibold text-[var(--text-main)] hover:text-[var(--primary)]">
-                        {job.title}
-                      </h3>
-                      <span className="rounded border border-[var(--primary)]/30 bg-[var(--primary-light)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--primary)]">
-                        {fit}% match
-                      </span>
-                    </div>
-
-                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-muted)]">
-                      <span className="font-medium text-[var(--text-main)]">{job.company}</span>
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin size={12} /> {job.location}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <DollarSign size={12} /> {job.salaryRange || 'Competitive'}
-                      </span>
-                      <span className="capitalize">{job.jobType}</span>
-                      <span className="capitalize">{job.experienceLevel}</span>
-                    </div>
-
-                    <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-[var(--text-muted)]">
-                      {job.description}
-                    </p>
-
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {job.skills.slice(0, 6).map((skill) => (
-                        <span
-                          key={skill}
-                          className="rounded border border-[var(--border-subtle)] bg-[var(--bg-app)] px-2 py-0.5 text-[11px] text-[var(--text-muted)]"
-                        >
-                          {skill}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex shrink-0 items-center gap-2 lg:flex-col lg:items-end">
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={Boolean(status) || createAppMutation.isPending}
-                      onClick={() => handleTrack(item, 'saved')}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-app)] px-3 py-1.5 text-xs font-medium text-[var(--text-main)] transition-colors hover:border-[var(--border-strong)] disabled:opacity-60"
-                    >
-                      {status ? <Check size={13} className="text-[var(--success)]" /> : <Bookmark size={13} />}
-                      <span>{status ? 'Tracked' : 'Save'}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={status === 'applied' || createAppMutation.isPending}
-                      onClick={() => handleTrack(item, 'applied')}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-[var(--primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--primary-fg)] transition-colors hover:bg-[var(--primary-hover)] disabled:opacity-60"
-                    >
-                      <span>{status === 'applied' ? 'Applied' : 'Apply'}</span>
-                      <ArrowUpRight size={13} />
-                    </button>
-                  </div>
-
-                  <button
-                    type="button"
+                <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+                  <div
                     onClick={() => navigate(`/jobs/${job._id}`, { state: item })}
-                    className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                    className="flex min-w-0 flex-1 cursor-pointer items-start gap-4"
                   >
-                    View details →
-                  </button>
+                    <CompanyAvatar company={job.company} size="lg" />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <h3 className="text-base font-semibold text-[var(--text-main)] hover:text-[var(--primary)]">
+                          {job.title}
+                        </h3>
+                        <span className="rounded border border-[var(--primary)]/30 bg-[var(--primary-light)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--primary)]">
+                          {fit}% match
+                        </span>
+                      </div>
+
+                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-muted)]">
+                        <span className="font-medium text-[var(--text-main)]">{job.company}</span>
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin size={12} /> {job.location}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <DollarSign size={12} /> {job.salaryRange || 'Competitive'}
+                        </span>
+                        <span className="capitalize">{job.jobType}</span>
+                        <span className="capitalize">{job.experienceLevel}</span>
+                      </div>
+
+                      <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-[var(--text-muted)]">
+                        {job.description}
+                      </p>
+
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {job.skills.slice(0, 6).map((skill) => (
+                          <span
+                            key={skill}
+                            className="rounded border border-[var(--border-subtle)] bg-[var(--bg-app)] px-2 py-0.5 text-[11px] text-[var(--text-muted)]"
+                          >
+                            {skill}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-2 lg:flex-col lg:items-end">
+                    <div className="flex items-center gap-2">
+                      <motion.button
+                        whileTap={{ scale: 0.97 }}
+                        type="button"
+                        disabled={Boolean(status) || createAppMutation.isPending}
+                        onClick={() => handleTrack(item, 'saved')}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-app)] px-3 py-1.5 text-xs font-medium text-[var(--text-main)] transition-colors hover:border-[var(--border-strong)] disabled:opacity-60"
+                      >
+                        {status ? <Check size={13} className="text-[var(--success)]" /> : <Bookmark size={13} />}
+                        <span>{status ? 'Tracked' : 'Save'}</span>
+                      </motion.button>
+
+                      <motion.button
+                        whileTap={{ scale: 0.97 }}
+                        type="button"
+                        disabled={status === 'applied' || createAppMutation.isPending}
+                        onClick={() => handleTrack(item, 'applied')}
+                        className="inline-flex items-center gap-1.5 rounded-md bg-[var(--primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--primary-fg)] transition-colors hover:bg-[var(--primary-hover)] disabled:opacity-60"
+                      >
+                        <span>{status === 'applied' ? 'Applied' : 'Apply'}</span>
+                        <ArrowUpRight size={13} />
+                      </motion.button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/jobs/${job._id}`, { state: item })}
+                      className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                    >
+                      View details →
+                    </button>
+                  </div>
                 </div>
-              </div>
+              </SpotlightCard>
             );
           })}
         </div>

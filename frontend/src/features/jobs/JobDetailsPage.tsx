@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -16,7 +17,7 @@ import {
 import { useJobs, type EnrichedJobItem } from '../../lib/api/jobs';
 import { useApplications, useCreateApplication } from '../../lib/api/applications';
 import { useGenerateInterview } from '../../lib/api/interviewPrep';
-import { PageTransition, SkeletonBlock } from '../../components/ui/MotionPrimitives';
+import { PageTransition, ReadinessGauge, SkeletonBlock } from '../../components/ui/MotionPrimitives';
 import { CompanyAvatar } from '../../components/ui/CompanyAvatar';
 
 export const JobDetailsPage: React.FC = () => {
@@ -115,11 +116,19 @@ export const JobDetailsPage: React.FC = () => {
         <span>Back to Find Jobs</span>
       </button>
 
-      {notice && (
-        <div className="rounded-lg border border-[var(--primary)]/35 bg-[var(--primary-light)] px-4 py-2.5 text-xs font-medium text-[var(--primary)]">
-          {notice}
-        </div>
-      )}
+      <AnimatePresence>
+        {notice && (
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.18 }}
+            className="rounded-lg border border-[var(--primary)]/35 bg-[var(--primary-light)] px-4 py-2.5 text-xs font-medium text-[var(--primary)]"
+          >
+            {notice}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Header Card */}
       <div className="card-surface flex flex-col justify-between gap-6 p-6 md:flex-row md:items-center">
@@ -223,10 +232,15 @@ export const JobDetailsPage: React.FC = () => {
         {/* Right Sidebar: Match & Recruiter */}
         <div className="space-y-5 lg:col-span-4">
           <div className="card-surface p-5">
-            <h3 className="text-sm font-semibold text-[var(--text-main)]">Skill Alignment</h3>
-            <p className="mt-1 text-xs text-[var(--text-muted)]">
-              {match?.rationale || 'Matched against your profile skills and uploaded resume.'}
-            </p>
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-semibold text-[var(--text-main)]">Skill Alignment</h3>
+                <p className="mt-1 text-xs text-[var(--text-muted)]">
+                  {match?.rationale || 'Matched against your profile skills and uploaded resume.'}
+                </p>
+              </div>
+              <ReadinessGauge value={fitScore} size={58} strokeWidth={5} />
+            </div>
 
             <div className="mt-4 space-y-3">
               <div>

@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   Upload,
   CheckCircle2,
@@ -24,7 +25,7 @@ import {
 import { useResumes, useUploadResume, useDeleteResume } from '../../lib/api/resumes';
 import { useSkillGaps } from '../../lib/api/skillGaps';
 import { escapeRegex, groupSkills, type SkillCategoryId } from './skillCategories';
-import { PageTransition, SkeletonBlock } from '../../components/ui/MotionPrimitives';
+import { PageTransition, ReadinessGauge, SkeletonBlock, SpotlightCard } from '../../components/ui/MotionPrimitives';
 
 const CATEGORY_ICONS: Record<SkillCategoryId, React.ReactNode> = {
   languages: <Code2 size={14} />,
@@ -328,7 +329,7 @@ export const ResumePage: React.FC = () => {
         </div>
 
         {/* ATS Audit & Breakdown */}
-        <div className="card-surface flex flex-col justify-between p-6 lg:col-span-7">
+        <SpotlightCard className="flex flex-col justify-between p-6 lg:col-span-7">
           <div className="flex items-start justify-between gap-4">
             <div>
               <h2 className="text-base font-semibold text-[var(--text-main)]">
@@ -338,9 +339,13 @@ export const ResumePage: React.FC = () => {
                 {activeResume ? `Active file: ${activeResume.fileName}` : 'No resume uploaded yet'}
               </p>
             </div>
-            <div className="flex h-14 w-14 items-center justify-center rounded-lg border border-[var(--primary)]/40 bg-[var(--primary-light)] font-mono text-xl font-bold text-[var(--primary)]">
-              {activeResume ? atsScore : '—'}
-            </div>
+            {activeResume ? (
+              <ReadinessGauge value={atsScore} size={64} strokeWidth={5} label="ATS" />
+            ) : (
+              <div className="flex h-14 w-14 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] font-mono text-xl font-bold text-[var(--text-muted)]">
+                —
+              </div>
+            )}
           </div>
 
           {isLoading ? (
@@ -349,9 +354,9 @@ export const ResumePage: React.FC = () => {
             <div className="mt-5 space-y-4">
               <div className="grid grid-cols-3 gap-3">
                 {[
-                  { label: 'Parseability', val: parseScore },
-                  { label: 'Impact', val: impactScore },
-                  { label: 'Brevity', val: brevityScore },
+                  { label: 'Parseability', val: parseScore, color: '#22C55E' },
+                  { label: 'Impact', val: impactScore, color: '#FF7043' },
+                  { label: 'Brevity', val: brevityScore, color: '#38BDF8' },
                 ].map((m) => (
                   <div
                     key={m.label}
@@ -361,6 +366,15 @@ export const ResumePage: React.FC = () => {
                     <div className="mt-1 font-mono text-lg font-semibold text-[var(--text-main)]">
                       {m.val}
                       <span className="text-xs text-[var(--text-subtle)]">/100</span>
+                    </div>
+                    <div className="mt-2 h-1 overflow-hidden rounded-full bg-[var(--border-subtle)]">
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${m.val}%` }}
+                        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                        className="h-full rounded-full"
+                        style={{ backgroundColor: m.color }}
+                      />
                     </div>
                   </div>
                 ))}
@@ -407,7 +421,7 @@ export const ResumePage: React.FC = () => {
               Upload your resume to generate ATS parseability scores, strengths, and recommendations.
             </div>
           )}
-        </div>
+        </SpotlightCard>
       </div>
 
       {/* Missing Skills Signal */}
@@ -541,12 +555,18 @@ export const ResumePage: React.FC = () => {
 
               {visibleGroups.length > 0 ? (
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-                  {visibleGroups.map((group) => (
-                    <div
-                      key={group.meta.id}
-                      className="flex flex-col gap-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-card)] p-4"
-                      style={{ borderTop: `2px solid ${group.meta.accent}` }}
-                    >
+                  <AnimatePresence mode="popLayout">
+                    {visibleGroups.map((group) => (
+                      <motion.div
+                        layout
+                        initial={{ opacity: 0, scale: 0.97 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.97 }}
+                        transition={{ duration: 0.18 }}
+                        key={group.meta.id}
+                        className="flex flex-col gap-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-card)] p-4"
+                        style={{ borderTop: `2px solid ${group.meta.accent}` }}
+                      >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-1.5" style={{ color: group.meta.accent }}>
                           {CATEGORY_ICONS[group.meta.id]}
@@ -590,8 +610,9 @@ export const ResumePage: React.FC = () => {
                           );
                         })}
                       </div>
-                    </div>
-                  ))}
+                      </motion.div>
+                    ))}
+                  </AnimatePresence>
                 </div>
               ) : (
                 <div className="py-4 text-center text-xs text-[var(--text-muted)]">

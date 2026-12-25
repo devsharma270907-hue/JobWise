@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
 import { BookOpen, CheckCircle2, Plus, Target, TrendingUp } from 'lucide-react';
 import { useAuth } from '../../auth/AuthProvider';
 import { useSkillGaps } from '../../lib/api/skillGaps';
 import { useUpdateProfile } from '../../lib/api/profile';
-import { PageTransition, SkeletonBlock } from '../../components/ui/MotionPrimitives';
+import { PageTransition, ReadinessGauge, SkeletonBlock, SpotlightCard } from '../../components/ui/MotionPrimitives';
 
 export const SkillGapsPage: React.FC = () => {
   const { user } = useAuth();
@@ -65,11 +66,12 @@ export const SkillGapsPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-right">
-          <div className="text-[11px] text-[var(--text-muted)]">Role Coverage</div>
-          <div className="font-mono text-lg font-semibold text-[var(--primary)]">
-            {coveragePercent}%
+        <div className="flex items-center gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2">
+          <div className="text-right">
+            <div className="text-[11px] text-[var(--text-muted)]">Role Coverage</div>
+            <div className="text-xs font-medium text-[var(--text-main)]">Skill Match</div>
           </div>
+          <ReadinessGauge value={coveragePercent} size={52} strokeWidth={5} />
         </div>
       </div>
 
@@ -101,7 +103,7 @@ export const SkillGapsPage: React.FC = () => {
         <>
           {/* Current vs Required Visual Comparison */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <div className="card-surface p-6">
+            <SpotlightCard className="p-6">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 size={16} className="text-[var(--success)]" />
@@ -114,13 +116,14 @@ export const SkillGapsPage: React.FC = () => {
               {currentSkills.length > 0 ? (
                 <div className="mt-4 flex flex-wrap gap-2">
                   {currentSkills.map((skill) => (
-                    <span
+                    <motion.span
+                      layout
                       key={skill}
                       className="inline-flex items-center gap-1.5 rounded-md border border-[var(--success)]/35 bg-[var(--success-light)] px-2.5 py-1 text-xs font-medium text-[var(--success)]"
                     >
                       <CheckCircle2 size={12} />
                       {skill}
-                    </span>
+                    </motion.span>
                   ))}
                 </div>
               ) : (
@@ -128,9 +131,9 @@ export const SkillGapsPage: React.FC = () => {
                   No skills saved yet. Add skills above or upload your resume to auto-populate.
                 </p>
               )}
-            </div>
+            </SpotlightCard>
 
-            <div className="card-surface p-6">
+            <SpotlightCard className="p-6">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Target size={16} className="text-[var(--primary)]" />
@@ -148,9 +151,11 @@ export const SkillGapsPage: React.FC = () => {
                   </span>
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-[var(--border-subtle)]">
-                  <div
-                    className="h-full rounded-full bg-[var(--primary)] transition-all duration-500"
-                    style={{ width: `${Math.min(100, coveragePercent)}%` }}
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${Math.min(100, coveragePercent)}%` }}
+                    transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                    className="h-full rounded-full bg-[var(--primary)]"
                   />
                 </div>
               </div>
@@ -171,7 +176,7 @@ export const SkillGapsPage: React.FC = () => {
                   </p>
                 )}
               </div>
-            </div>
+            </SpotlightCard>
           </div>
 
           {/* Suggested Learning Roadmap */}
