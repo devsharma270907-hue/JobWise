@@ -6,10 +6,9 @@ export const PageTransition: React.FC<{ children: React.ReactNode; className?: s
   className = '',
 }) => (
   <motion.div
-    initial={{ opacity: 0, y: 10 }}
+    initial={{ opacity: 0, y: 5 }}
     animate={{ opacity: 1, y: 0 }}
-    exit={{ opacity: 0, y: -6 }}
-    transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+    transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
     className={className}
   >
     {children}

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../auth/AuthProvider';
 import { JobWiseLogo } from '../ui/JobWiseLogo';
+import { prefetchRoute } from '../../lib/routePrefetch';
 
 interface SidebarProps {
   mobileOpen?: boolean;
@@ -99,6 +100,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onCloseMob
                 key={item.to}
                 to={item.to}
                 onClick={onCloseMobile}
+                onMouseEnter={() => prefetchRoute(item.to)}
+                onFocus={() => prefetchRoute(item.to)}
                 title={isCollapsed ? item.label : undefined}
                 className={({ isActive }) =>
                   `relative flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13.5px] font-medium transition-colors ${

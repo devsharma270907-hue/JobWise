@@ -143,11 +143,30 @@ export function createApp(): Express {
   const targetDist = candidateDistPaths.find((p) => fs.existsSync(p));
 
   if (targetDist) {
-    app.use(express.static(targetDist));
+    const assetsDir = path.join(targetDist, 'assets');
+    if (fs.existsSync(assetsDir)) {
+      app.use(
+        '/assets',
+        express.static(assetsDir, {
+          maxAge: '1y',
+          immutable: true,
+        })
+      );
+    }
+    app.use(
+      express.static(targetDist, {
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith('.html')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          }
+        },
+      })
+    );
     app.use((req: Request, res: Response, next: NextFunction) => {
       if (req.method !== 'GET' || req.path.startsWith('/api') || req.path === '/health' || req.path === '/ready') {
         return next();
       }
+      res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(targetDist, 'index.html'));
     });
   }

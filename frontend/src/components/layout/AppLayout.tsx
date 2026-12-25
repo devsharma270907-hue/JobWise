@@ -1,22 +1,46 @@
-import React, { useState } from 'react';
-import { useLocation, useOutlet } from 'react-router-dom';
-import { AnimatePresence } from 'framer-motion';
+import React, { Suspense, useEffect, useState } from 'react';
+import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { CommandPalette } from './CommandPalette';
 import { AICareerAssistant } from './AICareerAssistant';
+import { SkeletonBlock } from '../ui/MotionPrimitives';
+import { prefetchAllAppRoutes } from '../../lib/routePrefetch';
+
+const TabContentFallback: React.FC = () => (
+  <div className="space-y-5">
+    <SkeletonBlock className="h-14 w-1/2" />
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <SkeletonBlock className="h-28" />
+      <SkeletonBlock className="h-28" />
+      <SkeletonBlock className="h-28" />
+      <SkeletonBlock className="h-28" />
+    </div>
+    <SkeletonBlock className="h-64" />
+  </div>
+);
 
 export const AppLayout: React.FC = () => {
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
-  const location = useLocation();
-  const outlet = useOutlet();
+
+  // Warm all authenticated route chunks in the background so tab switches are instant
+  useEffect(() => {
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (win.requestIdleCallback) {
+      const id = win.requestIdleCallback(() => prefetchAllAppRoutes(), { timeout: 1200 });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(() => prefetchAllAppRoutes(), 400);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   return (
     <div className="ambient-backdrop relative flex min-h-screen bg-[var(--bg-app)] text-[var(--text-main)]">
-      <div className="noise-overlay pointer-events-none fixed inset-0 z-0" aria-hidden="true" />
-
       <Sidebar
         mobileOpen={mobileNavOpen}
         onCloseMobile={() => setMobileNavOpen(false)}
@@ -29,9 +53,9 @@ export const AppLayout: React.FC = () => {
         />
         <main className="flex-1 overflow-y-auto px-4 py-6 md:px-8 md:py-8">
           <div className="mx-auto max-w-[1320px]">
-            <AnimatePresence mode="wait">
-              <div key={location.pathname}>{outlet}</div>
-            </AnimatePresence>
+            <Suspense fallback={<TabContentFallback />}>
+              <Outlet />
+            </Suspense>
           </div>
         </main>
       </div>
