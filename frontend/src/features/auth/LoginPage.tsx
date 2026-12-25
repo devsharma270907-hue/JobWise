@@ -126,14 +126,11 @@ export const LoginPage: React.FC = () => {
           <path d="M220 560L440 340H740" stroke="#F5F3EF" strokeWidth="1" strokeOpacity="0.2" />
         </svg>
 
-        {/* Top Left Brand Pill */}
+        {/* Top Left Brand */}
         <div className="relative z-10 flex items-center justify-between px-6 pt-6 sm:px-10 sm:pt-8">
           <Link to="/" className="no-underline">
             <JobWiseLogo variant="horizontal" tone="light" size="md" />
           </Link>
-          <span className="hidden rounded-full border border-[#2B2C32] bg-[#17181C]/80 px-3 py-1 font-mono text-[11px] text-[#92939B] backdrop-blur-xs sm:inline-flex">
-            CAREER OPERATING SYSTEM
-          </span>
         </div>
 
         {/* Center Hero Typography */}
