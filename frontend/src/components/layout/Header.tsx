@@ -30,30 +30,30 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-glass)] px-4 backdrop-blur-md md:px-7">
-      <div className="flex items-center gap-3">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
         <button
           type="button"
           onClick={onOpenMobileNav}
           aria-label="Open navigation"
-          className="flex h-9 w-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-main)] md:hidden"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-main)] md:hidden"
         >
           <Menu size={17} />
         </button>
 
-        <div className="md:hidden">
+        <div className="shrink-0 md:hidden">
           <JobWiseLogo variant="symbol" size="sm" />
         </div>
 
         <button
           type="button"
           onClick={onOpenCommandPalette}
-          className="flex w-52 items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-main)] sm:w-68"
+          className="group flex h-9 w-full max-w-[340px] items-center gap-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)]/80 px-3.5 text-[13px] text-[var(--text-muted)] transition-all hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-card)] hover:text-[var(--text-main)]"
         >
-          <Search size={14} className="shrink-0 text-[var(--text-subtle)]" />
-          <span className="truncate">Search jobs, pages, commands...</span>
-          <kbd className="ml-auto hidden rounded border border-[var(--border-subtle)] bg-[var(--bg-app)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-subtle)] sm:inline-block">
-            Ctrl K
-          </kbd>
+          <Search
+            size={14}
+            className="shrink-0 text-[var(--text-subtle)] transition-colors group-hover:text-[var(--primary)]"
+          />
+          <span className="truncate">Search jobs, applications, or pages...</span>
         </button>
       </div>
 
