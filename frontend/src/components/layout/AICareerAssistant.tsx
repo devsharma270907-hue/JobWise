@@ -2,17 +2,13 @@ import React, { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, X, Send, ArrowRight, Loader2 } from 'lucide-react';
-import { useResumes } from '../../lib/api/resumes';
-import { useJobs } from '../../lib/api/jobs';
-import { useSkillGaps } from '../../lib/api/skillGaps';
-import { useInterviewSessions } from '../../lib/api/interviewPrep';
+import { useAssistantChat } from '../../lib/api/assistant';
 
 interface AssistantMessage {
   id: string;
   role: 'assistant' | 'user';
   text: string;
-  action?: { label: string; to: string };
-  isPlaceholder?: boolean;
+  action?: { label: string; route: string };
 }
 
 interface AICareerAssistantProps {
@@ -33,115 +29,21 @@ export const AICareerAssistant: React.FC<AICareerAssistantProps> = ({
   onOpenChange,
 }) => {
   const navigate = useNavigate();
-  const { data: resumes = [] } = useResumes();
-  const { data: jobsResponse } = useJobs({ limit: 5 });
-  const { data: skillGapData } = useSkillGaps();
-  const { data: interviewSessions = [] } = useInterviewSessions();
+  const chatMutation = useAssistantChat();
 
   const [messages, setMessages] = useState<AssistantMessage[]>([
     {
       id: 'welcome',
       role: 'assistant',
-      text: 'Ask about your resume ATS score, matched openings, skill gaps, or interview prep. Choose a prompt below or ask a question.',
+      text: 'Ask about your resume ATS score, matched openings, skill gaps, applications, or interview prep. Choose a prompt below or ask any question.',
     },
   ]);
   const [input, setInput] = useState('');
-  const [typing, setTyping] = useState(false);
   const nextIdRef = useRef(1);
 
-  const buildReplyFromExistingData = (prompt: string): Omit<AssistantMessage, 'id' | 'role'> => {
-    const q = prompt.toLowerCase();
-    const activeResume = resumes[0];
-    const jobs = jobsResponse?.data || [];
-    const missing = skillGapData?.missingSkills || [];
-
-    if (q.includes('improve') && q.includes('resume')) {
-      if (!activeResume) {
-        return {
-          text: 'No resume is uploaded yet. Upload your PDF or DOCX in Resume Analysis to generate targeted improvement recommendations.',
-          action: { label: 'Open Resume Analysis', to: '/resume' },
-        };
-      }
-      const tips = activeResume.score?.actionableFeedback || [];
-      return {
-        text:
-          tips.length > 0
-            ? `Top improvements for "${activeResume.fileName}" (Score ${activeResume.score?.overall || 0}/100):\n• ${tips.slice(0, 3).join('\n• ')}`
-            : `"${activeResume.fileName}" scored ${activeResume.score?.overall || 0}/100 with no critical formatting issues. Adding quantifiable metrics to older bullets can raise your Impact score.`,
-        action: { label: 'Review Resume Audit', to: '/resume' },
-      };
-    }
-
-    if (q.includes('resume')) {
-      if (!activeResume) {
-        return {
-          text: 'You do not have an uploaded resume yet. Upload one to compute your ATS score and extract verified skills.',
-          action: { label: 'Upload Resume', to: '/resume' },
-        };
-      }
-      const skillCount = activeResume.parsedData?.skills?.length || 0;
-      return {
-        text: `Latest resume "${activeResume.fileName}": ATS Overall Score ${activeResume.score?.overall || 0}/100 (Parseability ${activeResume.score?.atsParseability || 0}, Impact ${activeResume.score?.impact || 0}). Extracted ${skillCount} skills.`,
-        action: { label: 'Open Resume Analysis', to: '/resume' },
-      };
-    }
-
-    if (q.includes('job') || q.includes('match')) {
-      if (jobs.length === 0) {
-        return {
-          text: 'No jobs are currently loaded. Open Find Jobs to browse and filter open roles.',
-          action: { label: 'Find Jobs', to: '/jobs' },
-        };
-      }
-      const top = jobs
-        .slice(0, 3)
-        .map((j) => `• ${j.job.title} @ ${j.job.company} (${j.match?.fitScore ?? 85}% match)`)
-        .join('\n');
-      return {
-        text: `Top matched roles from your live job feed:\n${top}`,
-        action: { label: 'Explore All Jobs', to: '/jobs' },
-      };
-    }
-
-    if (q.includes('skill') || q.includes('gap')) {
-      const coverage = skillGapData?.coveragePercent;
-      if (missing.length === 0) {
-        return {
-          text:
-            typeof coverage === 'number'
-              ? `Your current skill coverage is ${coverage}%. No high-priority missing skills were flagged.`
-              : 'Set target roles in your Profile or upload a resume to run a skill gap comparison.',
-          action: { label: 'Open Skill Development', to: '/skill-gaps' },
-        };
-      }
-      return {
-        text: `Skill coverage is ${coverage ?? 0}%. Priority skills to add:\n• ${missing
-          .slice(0, 4)
-          .map((m) => m.skill)
-          .join('\n• ')}`,
-        action: { label: 'Open Learning Roadmap', to: '/skill-gaps' },
-      };
-    }
-
-    if (q.includes('interview') || q.includes('prepare')) {
-      return {
-        text:
-          interviewSessions.length > 0
-            ? `You have ${interviewSessions.length} mock interview ${interviewSessions.length === 1 ? 'session' : 'sessions'} saved (latest: ${interviewSessions[0]?.jobTitle} @ ${interviewSessions[0]?.company}). Jump back in or generate a new session.`
-            : 'No mock interview sessions created yet. Enter a target role and company in Mock Interviews to generate tailored questions.',
-        action: { label: 'Open Mock Interviews', to: '/interview-prep' },
-      };
-    }
-
-    return {
-      text: 'Placeholder notice: A general free-form AI chat endpoint is not configured on the backend. Use one of the suggested prompts above to inspect your live resume, job matches, skill gaps, or mock interviews.',
-      isPlaceholder: true,
-    };
-  };
-
-  const sendPrompt = (text: string) => {
+  const sendPrompt = async (text: string) => {
     const clean = text.trim();
-    if (!clean || typing) return;
+    if (!clean || chatMutation.isPending) return;
 
     const userId = `u-${nextIdRef.current++}`;
     const assistantId = `a-${nextIdRef.current++}`;
@@ -150,27 +52,45 @@ export const AICareerAssistant: React.FC<AICareerAssistantProps> = ({
       role: 'user',
       text: clean,
     };
+
+    const history = messages
+      .filter((m) => m.id !== 'welcome')
+      .slice(-8)
+      .map((m) => ({ role: m.role, text: m.text }));
+
     setMessages((prev) => [...prev, userMsg]);
     setInput('');
-    setTyping(true);
 
-    setTimeout(() => {
-      const reply = buildReplyFromExistingData(clean);
+    try {
+      const res = await chatMutation.mutateAsync({ message: clean, history });
       setMessages((prev) => [
         ...prev,
         {
           id: assistantId,
           role: 'assistant',
-          ...reply,
+          text: res.reply,
+          action: res.suggestedAction
+            ? { label: res.suggestedAction.label, route: res.suggestedAction.route }
+            : undefined,
         },
       ]);
-      setTyping(false);
-    }, 260);
+    } catch (err: any) {
+      const errMsg =
+        err?.response?.data?.error?.message ||
+        'Could not reach the AI Career Assistant right now. Please try again.';
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: assistantId,
+          role: 'assistant',
+          text: errMsg,
+        },
+      ]);
+    }
   };
 
   return (
     <>
-      {/* Floating Trigger */}
       {!open && (
         <motion.button
           initial={{ opacity: 0, scale: 0.9 }}
@@ -186,7 +106,6 @@ export const AICareerAssistant: React.FC<AICareerAssistantProps> = ({
         </motion.button>
       )}
 
-      {/* Expandable Side Panel */}
       <AnimatePresence>
         {open && (
           <div className="fixed inset-0 z-50 flex justify-end">
@@ -216,7 +135,7 @@ export const AICareerAssistant: React.FC<AICareerAssistantProps> = ({
                       AI Career Assistant
                     </div>
                     <div className="text-[10px] text-[var(--text-muted)]">
-                      Connected to your live workspace data
+                      Connected to /api/v1/assistant/chat
                     </div>
                   </div>
                 </div>
@@ -241,17 +160,12 @@ export const AICareerAssistant: React.FC<AICareerAssistantProps> = ({
                         : 'mr-4 border-[var(--border-subtle)] bg-[var(--bg-surface-card)] text-[var(--text-main)]'
                     }`}
                   >
-                    {m.isPlaceholder && (
-                      <div className="mb-1 font-mono text-[10px] uppercase tracking-wider text-[var(--warning)]">
-                        Placeholder
-                      </div>
-                    )}
                     <p className="whitespace-pre-line">{m.text}</p>
                     {m.action && (
                       <button
                         type="button"
                         onClick={() => {
-                          navigate(m.action!.to);
+                          navigate(m.action!.route);
                           onOpenChange(false);
                         }}
                         className="mt-2.5 inline-flex items-center gap-1 font-semibold text-[var(--primary)] hover:underline"
@@ -263,10 +177,10 @@ export const AICareerAssistant: React.FC<AICareerAssistantProps> = ({
                   </div>
                 ))}
 
-                {typing && (
+                {chatMutation.isPending && (
                   <div className="mr-8 inline-flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-card)] px-3 py-2 text-xs text-[var(--text-muted)]">
                     <Loader2 size={13} className="animate-spin text-[var(--primary)]" />
-                    <span>Reading workspace data...</span>
+                    <span>Thinking...</span>
                   </div>
                 )}
               </div>
@@ -307,7 +221,7 @@ export const AICareerAssistant: React.FC<AICareerAssistantProps> = ({
                 />
                 <button
                   type="submit"
-                  disabled={!input.trim() || typing}
+                  disabled={!input.trim() || chatMutation.isPending}
                   aria-label="Send message"
                   className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] transition-colors hover:bg-[var(--primary-hover)] disabled:opacity-50"
                 >

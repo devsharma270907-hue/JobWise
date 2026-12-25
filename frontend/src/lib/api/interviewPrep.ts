@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { client } from './client';
+import { useAuth } from '../../auth/AuthProvider';
 
 export interface InterviewEvaluation {
   answer: string;
@@ -39,6 +40,7 @@ export const useInterviewSessions = () => {
 
 export const useGenerateInterview = () => {
   const queryClient = useQueryClient();
+  const { refreshProfile } = useAuth();
   return useMutation({
     mutationFn: async (payload: { jobTitle: string; company: string; description?: string; jobId?: string }) => {
       const res = await client.post<{
@@ -47,14 +49,16 @@ export const useGenerateInterview = () => {
       }>('/interview-prep/generate', payload);
       return res.data.data;
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: ['interview-prep'] });
+      await refreshProfile();
     },
   });
 };
 
 export const useEvaluateAnswer = () => {
   const queryClient = useQueryClient();
+  const { refreshProfile } = useAuth();
   return useMutation({
     mutationFn: async ({
       sessionId,
@@ -80,8 +84,9 @@ export const useEvaluateAnswer = () => {
       }>(`/interview-prep/${sessionId}/evaluate`, { questionId, answer });
       return res.data.data;
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: ['interview-prep'] });
+      await refreshProfile();
     },
   });
 };

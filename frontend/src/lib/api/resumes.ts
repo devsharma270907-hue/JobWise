@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { client } from './client';
+import { useAuth } from '../../auth/AuthProvider';
 
 export interface ResumeScore {
   overall: number;
@@ -62,6 +63,7 @@ export const useResumes = () => {
 
 export const useUploadResume = () => {
   const queryClient = useQueryClient();
+  const { refreshProfile } = useAuth();
   return useMutation({
     mutationFn: async (file: File) => {
       const formData = new FormData();
@@ -71,8 +73,9 @@ export const useUploadResume = () => {
       });
       return res.data;
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: ['resumes'] });
+      await refreshProfile();
     },
   });
 };

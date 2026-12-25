@@ -14,7 +14,16 @@ export const SettingsPage: React.FC = () => {
 
   const tokensUsed = user?.aiUsage?.monthlyTokensUsed || 0;
   const tokensBudget = user?.aiUsage?.monthlyBudget || 200000;
-  const tokenPercent = Math.min(100, Math.round((tokensUsed / tokensBudget) * 100));
+  const rawUsedPercent = tokensBudget > 0 ? Math.min(100, (tokensUsed / tokensBudget) * 100) : 0;
+  const usedPercentLabel =
+    rawUsedPercent > 0 && rawUsedPercent < 1
+      ? rawUsedPercent.toFixed(1)
+      : Math.round(rawUsedPercent).toString();
+  const remainingPercentLabel =
+    rawUsedPercent > 0 && rawUsedPercent < 1
+      ? (100 - rawUsedPercent).toFixed(1)
+      : Math.max(0, 100 - Math.round(rawUsedPercent)).toString();
+  const tokensRemaining = Math.max(0, tokensBudget - tokensUsed);
 
   const modes: Array<{ id: ThemeMode; label: string; icon: React.ReactNode }> = [
     { id: 'dark', label: 'Dark', icon: <Moon size={15} /> },
@@ -110,24 +119,30 @@ export const SettingsPage: React.FC = () => {
         <div className="card-surface space-y-4 p-6">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-[var(--text-main)]">AI Monthly Quota</h2>
-            <Zap size={15} className="text-[var(--primary)]" />
+            <span className="inline-flex items-center gap-1 rounded border border-[var(--primary)]/30 bg-[var(--primary-light)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--primary)]">
+              <Zap size={12} />
+              {remainingPercentLabel}% remaining
+            </span>
           </div>
           <div className="flex items-baseline justify-between">
             <span className="font-mono text-xl font-semibold text-[var(--text-main)]">
-              {tokensUsed.toLocaleString()}
+              {tokensRemaining.toLocaleString()} left
             </span>
             <span className="text-xs text-[var(--text-muted)]">
-              of {tokensBudget.toLocaleString()} tokens
+              {tokensUsed.toLocaleString()} / {tokensBudget.toLocaleString()} used ({usedPercentLabel}%)
             </span>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-[var(--border-subtle)]">
             <div
-              className="h-full rounded-full bg-[var(--primary)]"
-              style={{ width: `${tokenPercent}%` }}
+              className="h-full rounded-full transition-all duration-300"
+              style={{
+                width: `${rawUsedPercent > 0 ? Math.max(2, rawUsedPercent) : 0}%`,
+                backgroundColor: rawUsedPercent > 85 ? 'var(--danger)' : 'var(--primary)',
+              }}
             />
           </div>
           <p className="text-xs text-[var(--text-muted)]">
-            Used for resume parsing, skill matching, and mock interview evaluations.
+            Used for resume parsing, AI assistant queries, and mock interview evaluations.
           </p>
         </div>
       </div>

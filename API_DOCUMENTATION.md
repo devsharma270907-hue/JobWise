@@ -23,6 +23,7 @@
    - [Skill Gap Analysis](#67-skill-gap-analysis)
    - [AI Interview Preparation](#68-ai-interview-preparation)
    - [Freelance Gigs Marketplace](#69-freelance-gigs-marketplace)
+   - [AI Career Assistant](#610-ai-career-assistant)
 7. [Database Schema & Data Models](#7-database-schema--data-models)
 8. [Critical Engineering Decisions & Solved Gotchas](#8-critical-engineering-decisions--solved-gotchas)
 9. [Developer Handoff: Setup, Testing & Next Steps](#9-developer-handoff-setup-testing--next-steps)
@@ -515,6 +516,44 @@ All error responses adhere to this structure:
   ```
 - **Description:** Generates an AI-tailored client proposal highlighting the developer's relevant skills and past projects.
 - **Success (200 OK):** Proposal pitch string and estimated timeline suggestions.
+
+---
+
+### 6.10 AI Career Assistant
+
+#### `POST /api/v1/assistant/chat`
+- **Auth:** Bearer Token required
+- **Rate Limit:** Subject to monthly AI token budget (`aiRateLimit` -> `429 AI_BUDGET_EXCEEDED` when exhausted)
+- **Body:**
+  ```json
+  {
+    "message": "Analyze my resume",
+    "history": [
+      { "role": "user", "text": "Hi" },
+      { "role": "assistant", "text": "How can I help with your job search?" }
+    ]
+  }
+  ```
+- **Success (200 OK):**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "reply": "Resume \"resume.pdf\" has an overall ATS score of 86/100...",
+      "suggestedAction": { "label": "Open Resume Analysis", "route": "/resume" },
+      "tokensUsed": 850,
+      "modelVersion": "claude-3-5-sonnet-20241022-dev-mock",
+      "aiUsage": {
+        "monthlyTokensUsed": 15050,
+        "monthlyBudget": 200000
+      }
+    }
+  }
+  ```
+- **Error Responses:**
+  - `400 VALIDATION_ERROR`: Empty or oversized `message`
+  - `401 UNAUTHORIZED`: Missing or invalid bearer token
+  - `429 AI_BUDGET_EXCEEDED`: Monthly token budget exceeded
 
 ---
 

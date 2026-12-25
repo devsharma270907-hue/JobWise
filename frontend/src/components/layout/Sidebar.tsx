@@ -41,7 +41,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onCloseMob
 
   const tokensUsed = user?.aiUsage?.monthlyTokensUsed || 0;
   const tokensBudget = user?.aiUsage?.monthlyBudget || 200000;
-  const tokenPercent = Math.min(100, Math.round((tokensUsed / tokensBudget) * 100));
+  const rawUsedPercent = tokensBudget > 0 ? Math.min(100, (tokensUsed / tokensBudget) * 100) : 0;
+  const usedPercentLabel =
+    rawUsedPercent > 0 && rawUsedPercent < 1
+      ? rawUsedPercent.toFixed(1)
+      : Math.round(rawUsedPercent).toString();
+  const remainingPercentLabel =
+    rawUsedPercent > 0 && rawUsedPercent < 1
+      ? (100 - rawUsedPercent).toFixed(1)
+      : Math.max(0, 100 - Math.round(rawUsedPercent)).toString();
 
   const renderSidebarBody = (isMobile: boolean) => {
     const isCollapsed = !isMobile && collapsed;
@@ -141,17 +149,23 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onCloseMob
                 AI Quota
               </span>
               <span className="font-mono font-semibold text-[var(--text-main)]">
-                {tokenPercent}%
+                {remainingPercentLabel}% left
               </span>
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-[var(--border-subtle)]">
               <div
                 className="h-full rounded-full transition-all duration-300"
                 style={{
-                  width: `${tokenPercent}%`,
-                  backgroundColor: tokenPercent > 85 ? 'var(--danger)' : 'var(--primary)',
+                  width: `${rawUsedPercent > 0 ? Math.max(2, rawUsedPercent) : 0}%`,
+                  backgroundColor: rawUsedPercent > 85 ? 'var(--danger)' : 'var(--primary)',
                 }}
               />
+            </div>
+            <div className="mt-1.5 flex items-center justify-between text-[10px] text-[var(--text-subtle)]">
+              <span>{usedPercentLabel}% used</span>
+              <span className="font-mono">
+                {tokensUsed.toLocaleString()} / {tokensBudget.toLocaleString()}
+              </span>
             </div>
           </div>
         )}

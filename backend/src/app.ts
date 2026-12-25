@@ -21,6 +21,7 @@ import { applicationRoutes } from './modules/applications/application.routes.js'
 import { skillGapRoutes } from './modules/skillGaps/skillGap.routes.js';
 import { interviewPrepRoutes } from './modules/interviewPrep/interviewPrep.routes.js';
 import { freelanceGigRoutes } from './modules/freelanceGigs/freelanceGig.routes.js';
+import { assistantRoutes } from './modules/assistant/assistant.routes.js';
 
 // Express 5 compatibility: req.query is getter-only on express.request, which breaks
 // middlewares like express-mongo-sanitize or validators that reassign or sanitize req.query.
@@ -128,6 +129,7 @@ export function createApp(): Express {
   apiRouter.use('/skill-gaps', skillGapRoutes);
   apiRouter.use('/interview-prep', interviewPrepRoutes);
   apiRouter.use('/freelance-gigs', freelanceGigRoutes);
+  apiRouter.use('/assistant', assistantRoutes);
 
   app.use('/api/v1', apiRouter);
 

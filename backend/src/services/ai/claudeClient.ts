@@ -25,9 +25,15 @@ class ClaudeClient {
     if (!this.client) {
       logger.info('Using local AI mock engine (no external API key provided)');
       const mockResult = this.getMockResponse<T>(prompt);
+      const mockTokens = 1200;
+      if (userId) {
+        await UserModel.findByIdAndUpdate(userId, {
+          $inc: { 'aiUsage.monthlyTokensUsed': mockTokens },
+        });
+      }
       return {
         data: mockResult,
-        tokensUsed: 150,
+        tokensUsed: mockTokens,
         modelVersion: `${modelVersion}-dev-mock`,
       };
     }
@@ -387,7 +393,16 @@ class ClaudeClient {
       } as unknown as T;
     }
 
-    // 5. Freelance Pitch / Proposal
+    // 5. Career Assistant Chat
+    if (lower.includes('career assistant query')) {
+      return {
+        reply:
+          'I have reviewed your workspace profile. Check your Resume Analysis for ATS feedback, Find Jobs for ranked openings, or Mock Interviews to practice role-specific questions.',
+        suggestedAction: { label: 'Open Overview', route: '/dashboard' },
+      } as unknown as T;
+    }
+
+    // 6. Freelance Pitch / Proposal
     if (lower.includes('proposal') || lower.includes('pitch') || lower.includes('freelance')) {
       return {
         proposalDraft: 'Dear Client,\n\nI reviewed your project requirements and would love to assist. With extensive hands-on experience in TypeScript, Node.js, and MongoDB, I have engineered multiple scalable analytics pipelines and high-performance microservices. I look forward to discussing the milestones and delivering exceptional results for your project.\n\nBest regards,\nFull-Stack Engineer',
