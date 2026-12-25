@@ -2,6 +2,7 @@ import React from 'react';
 import { Sun, Moon, Laptop, Search, Plus, Menu } from 'lucide-react';
 import { useTheme } from '../../lib/theme/ThemeProvider';
 import { useNavigate } from 'react-router-dom';
+import { JobWiseLogo } from '../ui/JobWiseLogo';
 
 interface HeaderProps {
   onOpenCommandPalette?: () => void;
@@ -38,6 +39,10 @@ export const Header: React.FC<HeaderProps> = ({
         >
           <Menu size={17} />
         </button>
+
+        <div className="md:hidden">
+          <JobWiseLogo variant="symbol" size="sm" />
+        </div>
 
         <button
           type="button"

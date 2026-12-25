@@ -15,6 +15,7 @@ import {
   Terminal,
 } from 'lucide-react';
 import { useAuth } from '../../auth/AuthProvider';
+import { JobWiseLogo } from '../../components/ui/JobWiseLogo';
 
 const fadeUp = {
   initial: { opacity: 0, y: 14 },
@@ -73,13 +74,8 @@ export const LandingPage: React.FC = () => {
       {/* Minimal Navigation Bar */}
       <header className="sticky top-0 z-50 border-b border-[#2B2C32] bg-[#101114]/92 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-          <Link to="/" className="flex items-center gap-2.5 text-[#F5F3EF] no-underline">
-            <img
-              src="/jobwise-logo.png"
-              alt="JobWise"
-              className="h-7 w-7 rounded-md object-contain"
-            />
-            <span className="text-[15px] font-semibold tracking-tight">JobWise</span>
+          <Link to="/" className="flex items-center text-[#F5F3EF] no-underline">
+            <JobWiseLogo variant="horizontal" tone="light" size="md" />
           </Link>
 
           <nav className="hidden items-center gap-7 text-sm text-[#92939B] md:flex">
@@ -190,9 +186,7 @@ export const LandingPage: React.FC = () => {
             {/* Preview Sidebar */}
             <div className="hidden border-r border-[#2B2C32] bg-[#141519] p-4 md:block">
               <div className="mb-5 flex items-center gap-2 px-2">
-                <div className="h-5 w-5 rounded bg-[#FF7043]/20 text-center text-xs font-bold leading-5 text-[#FF7043]">
-                  J
-                </div>
+                <JobWiseLogo variant="symbol" size="xs" />
                 <span className="text-xs font-semibold text-[#F5F3EF]">Workspace</span>
               </div>
               <div className="space-y-1 text-xs">
@@ -503,7 +497,7 @@ export const LandingPage: React.FC = () => {
       <footer className="border-t border-[#2B2C32] bg-[#101114] py-12">
         <div className="mx-auto flex max-w-6xl flex-col justify-between gap-8 px-6 md:flex-row md:items-center">
           <div className="flex items-center gap-3">
-            <img src="/jobwise-logo.png" alt="JobWise" className="h-6 w-6 rounded object-contain" />
+            <JobWiseLogo variant="symbol" size="sm" />
             <div>
               <div className="text-sm font-semibold text-[#F5F3EF]">JobWise</div>
               <div className="text-xs text-[#92939B]">

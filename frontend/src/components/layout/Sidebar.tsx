@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../../auth/AuthProvider';
+import { JobWiseLogo } from '../ui/JobWiseLogo';
 
 interface SidebarProps {
   mobileOpen?: boolean;
@@ -54,16 +55,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onCloseMob
           <NavLink
             to="/dashboard"
             onClick={onCloseMobile}
-            className="flex items-center gap-2.5 overflow-hidden text-[var(--text-main)] no-underline"
+            className="flex items-center overflow-hidden text-[var(--text-main)] no-underline"
           >
-            <img
-              src="/jobwise-logo.png"
-              alt="JobWise"
-              className="h-7 w-7 shrink-0 rounded-md object-contain"
+            <JobWiseLogo
+              variant={isCollapsed ? 'symbol' : 'horizontal'}
+              size="sm"
             />
-            {!isCollapsed && (
-              <span className="text-[15px] font-semibold tracking-tight">JobWise</span>
-            )}
           </NavLink>
 
           {isMobile ? (

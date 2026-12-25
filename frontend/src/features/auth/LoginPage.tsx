@@ -3,6 +3,7 @@ import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '../../auth/AuthProvider';
 import { ArrowRight, Lock, Mail, AlertCircle, Sparkles } from 'lucide-react';
+import { JobWiseLogo } from '../../components/ui/JobWiseLogo';
 
 export const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -44,10 +45,9 @@ export const LoginPage: React.FC = () => {
 
   return (
     <div className="flex min-h-screen flex-col justify-center bg-[var(--bg-app)] px-4 py-12 text-[var(--text-main)]">
-      <div className="mx-auto mb-8 flex items-center gap-2.5">
-        <Link to="/" className="flex items-center gap-2.5 text-[var(--text-main)] no-underline">
-          <img src="/jobwise-logo.png" alt="JobWise" className="h-7 w-7 rounded object-contain" />
-          <span className="text-base font-semibold tracking-tight">JobWise</span>
+      <div className="mx-auto mb-8 flex items-center">
+        <Link to="/" className="no-underline">
+          <JobWiseLogo variant="horizontal" size="md" />
         </Link>
       </div>
 
