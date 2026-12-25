@@ -1,0 +1,29 @@
+{
+    "$schema": "https://openapi.vercel.sh/vercel.json",
+    "services": {
+        "jobwise-backend": {
+            "root": "backend",
+            "framework": "express",
+            "buildCommand": "npm install && npm run build"
+        },
+        "jobwise-frontend": {
+            "root": "frontend",
+            "framework": "vite",
+            "buildCommand": "npm install && npm run build"
+        }
+    },
+    "rewrites": [
+        {
+            "source": "/api/(.*)",
+            "destination": {
+                "service": "jobwise-backend"
+            }
+        },
+        {
+            "source": "/(.*)",
+            "destination": {
+                "service": "jobwise-frontend"
+            }
+        }
+    ]
+}

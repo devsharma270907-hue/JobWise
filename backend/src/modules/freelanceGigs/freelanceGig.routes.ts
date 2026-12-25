@@ -11,11 +11,11 @@ import {
 
 const router = Router();
 
-router.get('/', (req, res, next) => {
+router.get('/', requireAuth, (req, res, next) => {
   freelanceGigController.list(req, res, next);
 });
 
-router.get('/:id', (req, res, next) => {
+router.get('/:id', requireAuth, (req, res, next) => {
   freelanceGigController.getOne(req, res, next);
 });
 

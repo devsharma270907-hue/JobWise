@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Upload,
   CheckCircle2,
@@ -8,11 +8,135 @@ import {
   Trash2,
   Plus,
   AlertCircle,
+  Search,
+  Sparkles,
+  Code2,
+  Layout,
+  Server,
+  Database,
+  Cloud,
+  Wrench,
+  Compass,
+  Tag,
+  Briefcase,
+  X,
 } from 'lucide-react';
 import { useResumes, useUploadResume, useDeleteResume } from '../../lib/api/resumes';
+import { useSkillGaps } from '../../lib/api/skillGaps';
+import { escapeRegex, groupSkills, type SkillCategoryId } from './skillCategories';
+import { PageTransition, SkeletonBlock } from '../../components/ui/MotionPrimitives';
+
+const CATEGORY_ICONS: Record<SkillCategoryId, React.ReactNode> = {
+  languages: <Code2 size={14} />,
+  frontend: <Layout size={14} />,
+  backend: <Server size={14} />,
+  data: <Database size={14} />,
+  cloud: <Cloud size={14} />,
+  tools: <Wrench size={14} />,
+  core: <Compass size={14} />,
+  other: <Tag size={14} />,
+};
+
+function cleanPdfText(value: string): string {
+  return value
+    .replace(/\\177|\\225/g, '•')
+    .replace(/\\226/g, '–')
+    .replace(/\\227/g, '—')
+    .replace(/\\22[12]/g, "'")
+    .replace(/\\22[34]/g, '"')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function normalizeExperienceEntry(exp: any): {
+  title: string;
+  company: string;
+  dateLabel: string;
+  bullets: string[];
+} {
+  const rawTitle = cleanPdfText(String(exp?.title || exp?.role || 'Role / Position'));
+  const rawCompany = cleanPdfText(String(exp?.company || ''));
+  const rawBullets: string[] = Array.isArray(exp?.bullets)
+    ? exp.bullets.map((b: unknown) => cleanPdfText(String(b)))
+    : exp?.description
+    ? [cleanPdfText(String(exp.description))]
+    : [];
+
+  let title = rawTitle;
+  let company = rawCompany;
+  let bullets = rawBullets;
+
+  if (rawTitle.length > 120) {
+    const expSectionMatch = rawTitle.match(
+      /(?:PROFESSIONAL |WORK )?EXPERIENCE\s+([\s\S]*?)(?:EDUCATION|SKILLS|CERTIFICATIONS|$)/i
+    );
+    const body = expSectionMatch?.[1]?.trim() || rawTitle;
+    const roleHeader = body.match(
+      /^([A-Z][A-Za-z0-9 &/,-]{2,55}?(?:Manager|Engineer|Developer|Architect|Designer|Lead|Analyst|Specialist|Director|Consultant))/
+    );
+    title = roleHeader?.[1]?.trim() || 'Experience Highlights';
+    if (company.length > 120 || company === rawTitle) {
+      const compMatch = body.match(
+        /(?:Present|\d{4})\s+([A-Z][A-Za-z0-9 .,&-]{2,45}?)(?:\s*•|\s+[A-Z][a-z]+,\s*[A-Z]{2})/
+      );
+      company = compMatch?.[1]?.trim() || '';
+    }
+    const splitBullets = body
+      .split(/\s*•\s*/)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 20 && s.length <= 280);
+    if (splitBullets.length > 0) {
+      bullets = splitBullets;
+    }
+  } else if (company.length > 120) {
+    company = '';
+  }
+
+  const start = exp?.startDate ? cleanPdfText(String(exp.startDate)) : '';
+  const end = exp?.endDate ? cleanPdfText(String(exp.endDate)) : '';
+  const dateLabel = start ? (end ? `${start} – ${end}` : start) : '';
+
+  const seenBullets = new Set<string>();
+  const cleanBullets = bullets
+    .flatMap((b) => b.split(/\s*•\s*/))
+    .map((b) => b.trim())
+    .filter((b) => {
+      if (b.length < 12) return false;
+      const key = b.toLowerCase();
+      if (seenBullets.has(key)) return false;
+      seenBullets.add(key);
+      return true;
+    })
+    .slice(0, 8);
+
+  return { title, company, dateLabel, bullets: cleanBullets };
+}
+
+function highlightSkillsInText(text: string, skills: string[]): React.ReactNode {
+  if (!text || skills.length === 0) return text;
+  const sorted = [...skills].sort((a, b) => b.length - a.length);
+  const pattern = new RegExp(`(${sorted.map(escapeRegex).join('|')})`, 'gi');
+  const skillSet = new Set(skills.map((s) => s.toLowerCase()));
+  const parts = text.split(pattern);
+
+  return parts.map((part, idx) => {
+    if (skillSet.has(part.toLowerCase())) {
+      return (
+        <mark
+          key={idx}
+          className="rounded bg-[var(--primary-light)] px-1 py-0.5 font-medium text-[var(--primary)]"
+        >
+          {part}
+        </mark>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
 
 export const ResumePage: React.FC = () => {
-  const { data: resumes = [] } = useResumes();
+  const { data: resumes = [], isLoading } = useResumes();
+  const { data: skillGapData } = useSkillGaps();
   const uploadMutation = useUploadResume();
   const deleteMutation = useDeleteResume();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -20,13 +144,13 @@ export const ResumePage: React.FC = () => {
   const [isDragging, setIsDragging] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
+  const [skillQuery, setSkillQuery] = useState('');
+  const [activeCategory, setActiveCategory] = useState<SkillCategoryId | 'all'>('all');
 
-  const activeResume = resumes[0]; // Most recent resume for logged-in user
+  const activeResume = resumes[0];
 
   const processFile = async (file: File) => {
     if (!file) return;
-
-    // Check size limit: 5MB
     if (file.size > 5 * 1024 * 1024) {
       setUploadError('File size exceeds the 5MB limit. Please upload a smaller file.');
       return;
@@ -37,124 +161,117 @@ export const ResumePage: React.FC = () => {
 
     try {
       await uploadMutation.mutateAsync(file);
-      setUploadSuccess(`Successfully uploaded and analyzed "${file.name}"!`);
+      setUploadSuccess(`Analyzed "${file.name}" successfully.`);
       setTimeout(() => setUploadSuccess(null), 5000);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
+      if (fileInputRef.current) fileInputRef.current.value = '';
     } catch (err: any) {
-      const msg =
+      setUploadError(
         err.response?.data?.error?.message ||
-        'Failed to parse resume document. Please ensure your PDF contains readable text.';
-      setUploadError(msg);
-    }
-  };
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      processFile(file);
-    }
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-  };
-
-  const handleDragLeave = () => {
-    setIsDragging(false);
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) {
-      processFile(file);
+          'Failed to parse resume document. Please ensure your PDF contains readable text.'
+      );
     }
   };
 
   const atsScore = activeResume?.score?.overall || 0;
-  const feedback = Array.isArray(activeResume?.score?.actionableFeedback)
+  const impactScore = activeResume?.score?.impact || 0;
+  const brevityScore = activeResume?.score?.brevity || 0;
+  const parseScore = activeResume?.score?.atsParseability || 0;
+  const recommendations = Array.isArray(activeResume?.score?.actionableFeedback)
     ? activeResume.score.actionableFeedback
     : [];
-  const experience = Array.isArray(activeResume?.parsedData?.experience)
-    ? activeResume.parsedData.experience
-    : [];
-  const skills = Array.isArray(activeResume?.parsedData?.skills)
-    ? activeResume.parsedData.skills
-    : [];
+
+  const experience = useMemo(
+    () => (Array.isArray(activeResume?.parsedData?.experience) ? activeResume.parsedData.experience : []),
+    [activeResume]
+  );
+  const skills = useMemo(
+    () => (Array.isArray(activeResume?.parsedData?.skills) ? activeResume.parsedData.skills : []),
+    [activeResume]
+  );
+
+  const experienceText = useMemo(
+    () =>
+      experience
+        .map((exp: any) => {
+          const bullets = Array.isArray(exp.bullets)
+            ? exp.bullets.join(' ')
+            : exp.description || '';
+          return `${exp.title || exp.role || ''} ${exp.company || ''} ${bullets}`;
+        })
+        .join(' '),
+    [experience]
+  );
+
+  const skillGroups = useMemo(() => groupSkills(skills, experienceText), [skills, experienceText]);
+  const uniqueSkillList = useMemo(
+    () => skillGroups.flatMap((g) => g.skills.map((s) => s.name)),
+    [skillGroups]
+  );
+  const backedSkillCount = useMemo(
+    () => skillGroups.reduce((acc, g) => acc + g.skills.filter((s) => s.inExperience).length, 0),
+    [skillGroups]
+  );
+
+  const visibleGroups = useMemo(() => {
+    const q = skillQuery.trim().toLowerCase();
+    return skillGroups
+      .filter((g) => activeCategory === 'all' || g.meta.id === activeCategory)
+      .map((g) => ({
+        ...g,
+        skills: q ? g.skills.filter((s) => s.name.toLowerCase().includes(q)) : g.skills,
+      }))
+      .filter((g) => g.skills.length > 0);
+  }, [skillGroups, activeCategory, skillQuery]);
+
+  const strengths = useMemo(() => {
+    const items: string[] = [];
+    if (parseScore >= 75 || atsScore >= 75) items.push('Clean ATS-readable section structure');
+    if (backedSkillCount > 0)
+      items.push(`${backedSkillCount} skills directly verified inside experience bullets`);
+    if (impactScore >= 70) items.push('Strong measurable impact phrasing');
+    if (items.length === 0 && activeResume) items.push('Resume parsed and indexed for matching');
+    return items;
+  }, [parseScore, atsScore, backedSkillCount, impactScore, activeResume]);
+
+  const missingSkills = (skillGapData?.missingSkills || []).slice(0, 6);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
+    <PageTransition className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
         <div>
-          <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.02em' }}>
-            Resume Analysis & ATS Scoring
+          <p className="font-mono text-xs uppercase tracking-widest text-[var(--primary)]">
+            Resume Intelligence
+          </p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[var(--text-main)]">
+            Resume Analysis
           </h1>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '0.2rem' }}>
-            AI-structured extraction, ATS parseability audit, and version tailoring history.
+          <p className="mt-1 text-sm text-[var(--text-muted)]">
+            Upload your resume for ATS parseability scoring, strength detection, and improvement guidance.
           </p>
         </div>
 
         {activeResume && (
           <button
+            type="button"
             onClick={() => fileInputRef.current?.click()}
-            style={{
-              padding: '0.6rem 1.1rem',
-              backgroundColor: 'var(--primary)',
-              color: 'var(--primary-fg)',
-              border: 'none',
-              borderRadius: 'var(--radius-md)',
-              fontWeight: 600,
-              fontSize: '0.84rem',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-            }}
+            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--primary)] px-3.5 py-2 text-xs font-semibold text-[var(--primary-fg)] transition-colors hover:bg-[var(--primary-hover)]"
           >
-            <Plus size={16} />
+            <Plus size={14} />
             <span>Upload New Version</span>
           </button>
         )}
       </div>
 
       {uploadError && (
-        <div
-          style={{
-            padding: '0.85rem 1.25rem',
-            backgroundColor: 'var(--danger-light)',
-            border: '1px solid var(--danger)',
-            borderRadius: 'var(--radius-md)',
-            color: 'var(--danger)',
-            fontSize: '0.86rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.65rem',
-          }}
-        >
-          <AlertCircle size={18} style={{ flexShrink: 0 }} />
+        <div className="flex items-center gap-2 rounded-lg border border-[var(--danger)]/40 bg-[var(--danger-light)] px-4 py-3 text-xs text-[var(--danger)]">
+          <AlertCircle size={15} className="shrink-0" />
           <span>{uploadError}</span>
         </div>
       )}
 
       {uploadSuccess && (
-        <div
-          style={{
-            padding: '0.85rem 1.25rem',
-            backgroundColor: 'var(--success-light)',
-            border: '1px solid var(--success)',
-            borderRadius: 'var(--radius-md)',
-            color: 'var(--success)',
-            fontSize: '0.86rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.65rem',
-          }}
-        >
-          <CheckCircle2 size={18} style={{ flexShrink: 0 }} />
+        <div className="flex items-center gap-2 rounded-lg border border-[var(--success)]/40 bg-[var(--success-light)] px-4 py-3 text-xs text-[var(--success)]">
+          <CheckCircle2 size={15} className="shrink-0" />
           <span>{uploadSuccess}</span>
         </div>
       )}
@@ -162,227 +279,382 @@ export const ResumePage: React.FC = () => {
       <input
         type="file"
         ref={fileInputRef}
-        onChange={handleFileChange}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) processFile(file);
+        }}
         accept=".pdf,.docx,.txt"
-        style={{ display: 'none' }}
+        className="hidden"
       />
 
-      {/* Upload Zone & Status */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1.5rem' }}>
-        {/* Upload Dropzone */}
+      {/* Upload + ATS Score Split */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div
           onClick={() => fileInputRef.current?.click()}
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
-          className="card-surface"
-          style={{
-            padding: '2.5rem 2rem',
-            border: isDragging ? '2px dashed var(--primary)' : '2px dashed var(--border-strong)',
-            borderRadius: 'var(--radius-lg)',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            textAlign: 'center',
-            cursor: 'pointer',
-            backgroundColor: isDragging ? 'var(--primary-light)' : 'var(--bg-app)',
-            transition: 'all var(--transition-fast)',
+          onDragOver={(e) => {
+            e.preventDefault();
+            setIsDragging(true);
           }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setIsDragging(false);
+            const file = e.dataTransfer.files?.[0];
+            if (file) processFile(file);
+          }}
+          className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-8 text-center transition-colors lg:col-span-5 ${
+            isDragging
+              ? 'border-[var(--primary)] bg-[var(--primary-light)]'
+              : 'border-[var(--border-strong)] bg-[var(--bg-surface)] hover:border-[var(--primary)]/60'
+          }`}
         >
-          <div
-            style={{
-              width: '56px',
-              height: '56px',
-              borderRadius: 'var(--radius-full)',
-              backgroundColor: 'var(--primary-light)',
-              color: 'var(--primary)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginBottom: '1rem',
-            }}
-          >
-            {uploadMutation.isPending ? <Loader2 size={26} className="animate-spin" /> : <Upload size={26} />}
+          <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] text-[var(--primary)]">
+            {uploadMutation.isPending ? (
+              <Loader2 size={22} className="animate-spin" />
+            ) : (
+              <Upload size={22} />
+            )}
           </div>
-          <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-main)' }}>
-            {uploadMutation.isPending ? 'Uploading & Parsing Resume...' : activeResume ? 'Replace or Upload New Resume' : 'Upload your Master Resume'}
-          </h3>
-          <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: '0.35rem', maxWidth: '340px' }}>
-            Click or drop your PDF or DOCX file here. Encrypted at rest.
+          <h2 className="mt-4 text-base font-semibold text-[var(--text-main)]">
+            {uploadMutation.isPending
+              ? 'Analyzing Resume...'
+              : activeResume
+              ? 'Replace Resume'
+              : 'Upload Master Resume'}
+          </h2>
+          <p className="mt-1 max-w-xs text-xs text-[var(--text-muted)]">
+            Click or drop your PDF, DOCX, or TXT file here. Encrypted at rest. Max 5MB.
           </p>
-          <span style={{ fontSize: '0.72rem', color: 'var(--text-subtle)', marginTop: '0.75rem' }}>
-            Supported formats: PDF, DOCX (Max 5MB)
-          </span>
         </div>
 
-        {/* ATS Score Card */}
-        <div className="card-surface" style={{ padding: '1.75rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        {/* ATS Audit & Breakdown */}
+        <div className="card-surface flex flex-col justify-between p-6 lg:col-span-7">
+          <div className="flex items-start justify-between gap-4">
             <div>
-              <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-main)' }}>ATS Parseability Audit</h3>
-              <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                {activeResume ? `File: ${activeResume.fileName}` : 'No resume uploaded yet'}
+              <h2 className="text-base font-semibold text-[var(--text-main)]">
+                ATS Score & Audit
+              </h2>
+              <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                {activeResume ? `Active file: ${activeResume.fileName}` : 'No resume uploaded yet'}
               </p>
             </div>
-            <div
-              style={{
-                width: '58px',
-                height: '58px',
-                borderRadius: 'var(--radius-full)',
-                border: activeResume ? '4px solid var(--primary)' : '4px dashed var(--border-subtle)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontWeight: 800,
-                fontSize: '1.15rem',
-                color: activeResume ? 'var(--primary)' : 'var(--text-muted)',
-              }}
-            >
+            <div className="flex h-14 w-14 items-center justify-center rounded-lg border border-[var(--primary)]/40 bg-[var(--primary-light)] font-mono text-xl font-bold text-[var(--primary)]">
               {activeResume ? atsScore : '—'}
             </div>
           </div>
 
-          {activeResume ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', marginTop: '0.5rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem' }}>
-                <CheckCircle2 size={16} style={{ color: 'var(--success)', flexShrink: 0 }} />
-                <span>Standard ATS-readable Headings</span>
+          {isLoading ? (
+            <SkeletonBlock className="mt-4 h-28" />
+          ) : activeResume ? (
+            <div className="mt-5 space-y-4">
+              <div className="grid grid-cols-3 gap-3">
+                {[
+                  { label: 'Parseability', val: parseScore },
+                  { label: 'Impact', val: impactScore },
+                  { label: 'Brevity', val: brevityScore },
+                ].map((m) => (
+                  <div
+                    key={m.label}
+                    className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] p-3"
+                  >
+                    <div className="text-[11px] text-[var(--text-muted)]">{m.label}</div>
+                    <div className="mt-1 font-mono text-lg font-semibold text-[var(--text-main)]">
+                      {m.val}
+                      <span className="text-xs text-[var(--text-subtle)]">/100</span>
+                    </div>
+                  </div>
+                ))}
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem' }}>
-                <CheckCircle2 size={16} style={{ color: 'var(--success)', flexShrink: 0 }} />
-                <span>Metric-driven Impact Bullets</span>
-              </div>
-              {feedback.map((item, idx) => (
-                <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.82rem', color: 'var(--warning)' }}>
-                  <AlertTriangle size={15} style={{ flexShrink: 0, marginTop: '2px' }} />
-                  <span>{item}</span>
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="space-y-1.5">
+                  <div className="text-xs font-semibold text-[var(--text-main)]">Strengths</div>
+                  {strengths.map((s) => (
+                    <div key={s} className="flex items-start gap-2 text-xs text-[var(--text-muted)]">
+                      <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-[var(--success)]" />
+                      <span>{s}</span>
+                    </div>
+                  ))}
                 </div>
-              ))}
+
+                <div className="space-y-1.5">
+                  <div className="text-xs font-semibold text-[var(--text-main)]">
+                    Recommendations
+                  </div>
+                  {recommendations.length > 0 ? (
+                    recommendations.slice(0, 3).map((rec, i) => (
+                      <div
+                        key={i}
+                        className="flex items-start gap-2 text-xs text-[var(--text-muted)]"
+                      >
+                        <AlertTriangle
+                          size={14}
+                          className="mt-0.5 shrink-0 text-[var(--warning)]"
+                        />
+                        <span>{rec}</span>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-xs text-[var(--text-muted)]">
+                      No critical formatting issues detected.
+                    </p>
+                  )}
+                </div>
+              </div>
             </div>
           ) : (
-            <div style={{ padding: '1.5rem 0', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.84rem' }}>
-              Upload a resume to generate your real-time ATS parseability audit score and keyword density report.
+            <div className="py-8 text-center text-xs text-[var(--text-muted)]">
+              Upload your resume to generate ATS parseability scores, strengths, and recommendations.
             </div>
           )}
         </div>
       </div>
 
-      {/* Parsed Structure Preview or Clean Empty State */}
-      {activeResume ? (
-        <div className="card-surface" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      {/* Missing Skills Signal */}
+      {activeResume && missingSkills.length > 0 && (
+        <div className="card-surface p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-main)' }}>Structured Resume Data</h3>
-              <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Verified data points used for semantic job matching</p>
+              <h3 className="text-sm font-semibold text-[var(--text-main)]">
+                Missing Skills for Target Roles
+              </h3>
+              <p className="text-xs text-[var(--text-muted)]">
+                High-frequency skills appearing in target openings not yet found on your resume
+              </p>
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {missingSkills.map((m) => (
+              <span
+                key={m.skill}
+                className="rounded-md border border-[var(--warning)]/35 bg-[var(--warning-light)] px-2.5 py-1 text-xs font-medium text-[var(--warning)]"
+              >
+                {m.skill}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Structured Resume Content */}
+      {activeResume ? (
+        <div className="card-surface space-y-6 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
+            <div>
+              <h2 className="text-base font-semibold text-[var(--text-main)]">
+                Parsed Resume Profile
+              </h2>
+              <p className="text-xs text-[var(--text-muted)]">
+                Verified skills and work history used for semantic job matching
+              </p>
             </div>
             <button
+              type="button"
               onClick={() => deleteMutation.mutate(activeResume._id)}
-              style={{
-                padding: '0.45rem 0.85rem',
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--danger)',
-                backgroundColor: 'var(--danger-light)',
-                color: 'var(--danger)',
-                fontSize: '0.8rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-              }}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--danger)]/40 bg-[var(--danger-light)] px-3 py-1.5 text-xs font-semibold text-[var(--danger)]"
             >
-              <Trash2 size={14} />
+              <Trash2 size={13} />
               <span>Delete Resume</span>
             </button>
           </div>
 
-          {skills.length > 0 && (
-            <div>
-              <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '0.4rem' }}>Extracted Skills:</div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
-                {skills.map((skill, idx) => (
-                  <span
-                    key={idx}
-                    style={{
-                      padding: '2px 8px',
-                      borderRadius: 'var(--radius-full)',
-                      backgroundColor: 'var(--primary-light)',
-                      color: 'var(--primary)',
-                      fontSize: '0.75rem',
-                      fontWeight: 600,
-                    }}
-                  >
-                    {skill}
+          {uniqueSkillList.length > 0 && (
+            <div className="space-y-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-app)] p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Sparkles size={16} className="text-[var(--primary)]" />
+                  <h3 className="text-sm font-semibold text-[var(--text-main)]">Extracted Skills</h3>
+                  <span className="rounded-full bg-[var(--primary-light)] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--primary)]">
+                    {uniqueSkillList.length} detected
                   </span>
-                ))}
+                  {backedSkillCount > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--success-light)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--success)]">
+                      <CheckCircle2 size={11} />
+                      {backedSkillCount} verified in experience
+                    </span>
+                  )}
+                </div>
+
+                <div className="relative min-w-[200px]">
+                  <Search
+                    size={13}
+                    className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[var(--text-subtle)]"
+                  />
+                  <input
+                    type="text"
+                    value={skillQuery}
+                    onChange={(e) => setSkillQuery(e.target.value)}
+                    placeholder="Filter skills..."
+                    aria-label="Filter extracted skills"
+                    className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-1.5 pr-7 pl-8 text-xs text-[var(--text-main)] outline-none focus:border-[var(--primary)]"
+                  />
+                  {skillQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSkillQuery('')}
+                      aria-label="Clear skill filter"
+                      className="absolute top-1/2 right-2.5 -translate-y-1/2 text-[var(--text-subtle)] hover:text-[var(--text-main)]"
+                    >
+                      <X size={12} />
+                    </button>
+                  )}
+                </div>
               </div>
+
+              {skillGroups.length > 1 && (
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setActiveCategory('all')}
+                    className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                      activeCategory === 'all'
+                        ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-fg)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
+                    }`}
+                  >
+                    All ({uniqueSkillList.length})
+                  </button>
+                  {skillGroups.map((group) => {
+                    const isActive = activeCategory === group.meta.id;
+                    return (
+                      <button
+                        key={group.meta.id}
+                        type="button"
+                        onClick={() => setActiveCategory(isActive ? 'all' : group.meta.id)}
+                        className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors"
+                        style={{
+                          borderColor: isActive ? group.meta.accent : 'var(--border-subtle)',
+                          backgroundColor: isActive ? group.meta.tint : 'var(--bg-surface)',
+                          color: isActive ? group.meta.accent : 'var(--text-muted)',
+                        }}
+                      >
+                        <span
+                          className="h-1.5 w-1.5 rounded-full"
+                          style={{ backgroundColor: group.meta.accent }}
+                        />
+                        {group.meta.label} ({group.skills.length})
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {visibleGroups.length > 0 ? (
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+                  {visibleGroups.map((group) => (
+                    <div
+                      key={group.meta.id}
+                      className="flex flex-col gap-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-card)] p-4"
+                      style={{ borderTop: `2px solid ${group.meta.accent}` }}
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1.5" style={{ color: group.meta.accent }}>
+                          {CATEGORY_ICONS[group.meta.id]}
+                          <span className="text-xs font-semibold text-[var(--text-main)]">
+                            {group.meta.label}
+                          </span>
+                        </div>
+                        <span
+                          className="rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold"
+                          style={{
+                            color: group.meta.accent,
+                            backgroundColor: group.meta.tint,
+                          }}
+                        >
+                          {group.skills.length}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {group.skills.map((skill) => {
+                          const isQueryMatch =
+                            skillQuery.trim().length > 0 &&
+                            skill.name.toLowerCase().includes(skillQuery.trim().toLowerCase());
+                          const highlighted = skill.inExperience || isQueryMatch;
+                          return (
+                            <span
+                              key={skill.name}
+                              className="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs"
+                              style={{
+                                backgroundColor: highlighted ? group.meta.tint : 'var(--bg-app)',
+                                borderColor: highlighted
+                                  ? group.meta.border
+                                  : 'var(--border-subtle)',
+                                color: highlighted ? group.meta.accent : 'var(--text-main)',
+                                fontWeight: highlighted ? 600 : 400,
+                              }}
+                            >
+                              {skill.inExperience && <CheckCircle2 size={11} />}
+                              <span>{skill.name}</span>
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="py-4 text-center text-xs text-[var(--text-muted)]">
+                  No skills match "{skillQuery}".
+                </div>
+              )}
             </div>
           )}
 
-          {experience.map((exp: any, i: number) => {
-            const expTitle = exp.title || exp.role || 'Role / Position';
-            const expBullets: string[] = Array.isArray(exp.bullets)
-              ? exp.bullets
-              : exp.description
-              ? [exp.description]
-              : [];
-
-            return (
-              <div
-                key={i}
-                style={{
-                  padding: '1rem',
-                  backgroundColor: 'var(--bg-app)',
-                  borderRadius: 'var(--radius-md)',
-                  border: '1px solid var(--border-subtle)',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                  <span style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-main)' }}>{expTitle}</span>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                    {exp.startDate || ''} {exp.endDate ? `– ${exp.endDate}` : ''}
-                  </span>
-                </div>
-                <div style={{ fontSize: '0.82rem', color: 'var(--primary)', fontWeight: 600, marginTop: '2px' }}>
-                  {exp.company}
-                </div>
-                {expBullets.length > 0 && (
-                  <ul style={{ marginTop: '0.65rem', paddingLeft: '1.25rem', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                    {expBullets.map((b, idx) => (
-                      <li key={idx} style={{ marginBottom: '4px' }}>
-                        {b}
-                      </li>
-                    ))}
-                  </ul>
-                )}
+          {experience.length > 0 && (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <Briefcase size={15} className="text-[var(--primary)]" />
+                <h3 className="text-sm font-semibold text-[var(--text-main)]">
+                  Work Experience ({experience.length})
+                </h3>
               </div>
-            );
-          })}
+
+              {experience.map((exp: any, i: number) => {
+                const { title, company, dateLabel, bullets } = normalizeExperienceEntry(exp);
+                return (
+                  <div
+                    key={i}
+                    className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] p-4"
+                  >
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <span className="text-sm font-semibold text-[var(--text-main)]">{title}</span>
+                      {dateLabel && (
+                        <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-muted)]">
+                          {dateLabel}
+                        </span>
+                      )}
+                    </div>
+                    {company && (
+                      <div className="mt-0.5 text-xs font-medium text-[var(--primary)]">
+                        {company}
+                      </div>
+                    )}
+                    {bullets.length > 0 && (
+                      <ul className="mt-3 list-disc space-y-1.5 pl-5 text-xs leading-relaxed text-[var(--text-muted)]">
+                        {bullets.map((b, idx) => (
+                          <li key={idx}>{highlightSkillsInText(b, uniqueSkillList)}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       ) : (
-        <div
-          className="card-surface"
-          style={{
-            padding: '2.5rem',
-            textAlign: 'center',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '0.75rem',
-            borderRadius: 'var(--radius-lg)',
-            border: '1px dashed var(--border-subtle)',
-          }}
-        >
-          <FileText size={36} style={{ color: 'var(--text-subtle)' }} />
-          <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-main)' }}>
-            Your Resume Profile is Empty
+        <div className="card-surface flex flex-col items-center justify-center border-dashed py-12 text-center">
+          <FileText size={28} className="text-[var(--text-subtle)]" />
+          <h3 className="mt-3 text-base font-semibold text-[var(--text-main)]">
+            No resume uploaded yet
           </h3>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.84rem', maxWidth: '380px' }}>
-            Upload your resume above. JobWise will parse your experience, calculate your ATS score, and enable 1-click tailored applications.
+          <p className="mt-1 max-w-sm text-xs text-[var(--text-muted)]">
+            Upload your PDF or DOCX above to inspect extracted skills, experience bullets, and your
+            ATS score.
           </p>
         </div>
       )}
-    </div>
+    </PageTransition>
   );
 };

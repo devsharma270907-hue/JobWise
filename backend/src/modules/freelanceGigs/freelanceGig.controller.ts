@@ -6,9 +6,9 @@ import { GigStatus } from './freelanceGig.model.js';
 export class FreelanceGigController {
   async list(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
+      if (!req.user) throw new AppError('Unauthorized', 401, 'UNAUTHORIZED');
       const status = req.query.status as GigStatus | undefined;
-      const userId = req.user?._id;
-      const gigs = await freelanceGigService.listGigs(userId, status);
+      const gigs = await freelanceGigService.listGigs(req.user._id, status);
 
       res.status(200).json({
         success: true,

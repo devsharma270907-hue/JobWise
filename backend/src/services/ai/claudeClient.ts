@@ -91,54 +91,192 @@ class ClaudeClient {
       const phoneMatch = prompt.match(/(?:\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}/);
       const phone = phoneMatch ? phoneMatch[0] : '';
 
-      // Extract raw text section between quotes
+      // Extract raw text section between quotes and decode any stray PDF octal escapes
       const textMatch = prompt.match(/"""([\s\S]*?)"""/);
-      const rawText = textMatch && textMatch[1] ? textMatch[1].trim() : prompt;
-      const lines = rawText.split('\n').map((l) => l.trim()).filter((l) => l.length > 0);
+      const rawInput = textMatch && textMatch[1] ? textMatch[1].trim() : prompt;
+      const rawText = rawInput
+        .replace(/\\177|\\225/g, '•')
+        .replace(/\\226/g, '–')
+        .replace(/\\227/g, '—')
+        .replace(/\\22[12]/g, "'")
+        .replace(/\\22[34]/g, '"');
+
+      // Normalize section headings onto dedicated lines if PDF flattened them
+      const normalizedText = rawText.replace(
+        /\s+(?=(?:PROFESSIONAL SUMMARY|SUMMARY|PROFESSIONAL EXPERIENCE|WORK EXPERIENCE|EXPERIENCE|EDUCATION|TECHNICAL SKILLS|SKILLS|CERTIFICATIONS(?: & AWARDS)?|PROJECTS)\b)/g,
+        '\n'
+      );
+      const lines = normalizedText
+        .split('\n')
+        .map((l) => l.trim())
+        .filter((l) => l.length > 0);
       const firstLine = lines[0] || 'Candidate';
       const firstPart = firstLine.split(/[-–|,•]/)[0];
-      const name = (firstPart ? firstPart.trim() : '') || 'Candidate';
+      const name = (firstPart ? firstPart.trim().slice(0, 60) : '') || 'Candidate';
 
-      const summaryLine =
-        lines.find((l) => l.toLowerCase().includes('summary') || l.length > 80) ||
+      const summaryIdx = lines.findIndex((l) => /^(?:PROFESSIONAL )?SUMMARY\b/i.test(l));
+      let summary =
         'Experienced professional with a proven track record of delivering high-impact solutions.';
-      const summary = summaryLine.replace(/^professional summary:?/i, '').trim();
+      if (summaryIdx !== -1) {
+        const summaryHeadingLine = lines[summaryIdx] || '';
+        const inlineSummary = summaryHeadingLine.replace(/^(?:PROFESSIONAL )?SUMMARY:?\s*/i, '').trim();
+        const nextLines: string[] = inlineSummary ? [inlineSummary] : [];
+        for (let i = summaryIdx + 1; i < lines.length && i <= summaryIdx + 4; i++) {
+          const candidateLine = lines[i] || '';
+          if (/^(?:PROFESSIONAL |WORK )?EXPERIENCE\b|^EDUCATION\b|^SKILLS\b/i.test(candidateLine)) break;
+          nextLines.push(candidateLine);
+        }
+        if (nextLines.length > 0) summary = nextLines.join(' ').slice(0, 500);
+      }
 
       const knownSkills = [
-        'React',
+        // Languages
         'TypeScript',
         'JavaScript',
-        'Node.js',
-        'Express',
         'Python',
         'Java',
+        'C++',
+        'C#',
+        'Go',
+        'Rust',
+        'Ruby',
+        'PHP',
+        'Kotlin',
+        'Swift',
         'SQL',
+        'HTML',
+        'CSS',
+        // Frontend & UI
+        'React',
+        'Next.js',
+        'Vue.js',
+        'Angular',
+        'Svelte',
+        'Redux',
+        'TailwindCSS',
+        'Tailwind CSS',
+        'Sass',
+        'Figma',
+        // Backend & APIs
+        'Node.js',
+        'Express',
+        'FastAPI',
+        'Django',
+        'Flask',
+        'Spring Boot',
+        '.NET',
+        'GraphQL',
+        'REST API',
+        'WebSockets',
+        'Microservices',
+        // Databases & AI/Data
         'MongoDB',
-        'Docker',
-        'Kubernetes',
+        'PostgreSQL',
+        'MySQL',
+        'Redis',
+        'Firebase',
+        'Prisma',
+        'Mongoose',
+        'Elasticsearch',
+        'Tableau',
+        'Google Analytics',
+        'Amplitude',
+        'Machine Learning',
+        'TensorFlow',
+        'PyTorch',
+        'Pandas',
+        'NumPy',
+        'Data Analysis',
+        'LLM',
+        'RAG',
+        // Cloud & DevOps
         'AWS',
         'GCP',
-        'Product Management',
+        'Azure',
+        'Docker',
+        'Kubernetes',
+        'Terraform',
+        'Linux',
+        'Nginx',
+        'CI/CD',
+        'Git',
+        'GitHub Actions',
+        // Testing & Tools
+        'Jest',
+        'Vitest',
+        'Cypress',
+        'Playwright',
+        'Postman',
+        'Jira',
+        'Confluence',
+        'Vite',
+        'Webpack',
+        // Core, Product & Leadership
+        'System Design',
         'Agile',
         'Scrum',
-        'Jira',
-        'Figma',
-        'System Design',
-        'Git',
-        'GraphQL',
-        'Next.js',
-        'REST API',
-        'Data Analysis',
+        'Product Management',
+        'Product Strategy',
+        'Roadmapping',
+        'User Research',
+        'A/B Testing',
+        'Go-to-Market',
+        'Stakeholder Management',
+        'RICE',
+        'SaaS',
+        'Technical Leadership',
+        'Problem Solving',
+        'Communication',
+        'Mentoring',
       ];
-      const matchedSkills = knownSkills.filter((s) => new RegExp(`\\b${s}\\b`, 'i').test(rawText));
+      const escapeRegex = (str: string) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const seen = new Set<string>();
+      const matchedSkills: string[] = [];
+      for (const s of knownSkills) {
+        const pattern = new RegExp(`(?:^|[^a-zA-Z0-9+#.-])${escapeRegex(s)}(?=$|[^a-zA-Z0-9+#.-])`, 'i');
+        if (pattern.test(normalizedText)) {
+          const canonical = s === 'Tailwind CSS' ? 'TailwindCSS' : s;
+          const key = canonical.toLowerCase();
+          if (!seen.has(key)) {
+            seen.add(key);
+            matchedSkills.push(canonical);
+          }
+        }
+      }
       const skills =
         matchedSkills.length > 0
           ? matchedSkills
           : ['Problem Solving', 'Communication', 'Technical Leadership', 'Git'];
 
-      const bullets = lines
-        .filter((l) => l.length > 40 && !l.toLowerCase().includes('summary') && !l.toLowerCase().includes('education'))
-        .slice(0, 3);
+      // Parse structured experience section
+      const expStartIdx = lines.findIndex((l) => /^(?:PROFESSIONAL |WORK )?EXPERIENCE\b/i.test(l));
+      const expEndIdx = lines.findIndex(
+        (l, idx) => idx > expStartIdx && /^(?:EDUCATION|TECHNICAL SKILLS|SKILLS|CERTIFICATIONS|PROJECTS)\b/i.test(l)
+      );
+      const expSlice =
+        expStartIdx !== -1
+          ? lines.slice(expStartIdx, expEndIdx !== -1 ? expEndIdx : lines.length).join('\n')
+          : '';
+      const expCleaned = expSlice.replace(/^(?:PROFESSIONAL |WORK )?EXPERIENCE:?\s*/i, '').trim();
+
+      const bulletParts = (expCleaned || normalizedText)
+        .split(/[•\n]+/)
+        .map((b) => b.trim())
+        .filter((b) => b.length > 25 && !/^(?:EDUCATION|SKILLS|CERTIFICATIONS)/i.test(b));
+
+      const dateRangeMatch = expCleaned.match(
+        /((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{4}|\d{4})\s*[–-]\s*((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{4}|Present|\d{4})/i
+      );
+      const roleMatch = expCleaned.match(
+        /^([A-Z][A-Za-z0-9 &/,-]{2,55}?(?:Manager|Engineer|Developer|Architect|Designer|Lead|Analyst|Specialist|Director|Consultant))/
+      );
+      const companyLine = lines.find(
+        (l) => l.length <= 90 && /technologies|labs|solutions|inc|corp|software|digital|systems/i.test(l)
+      );
+
+      const extractedBullets = bulletParts
+        .filter((b) => b !== roleMatch?.[0] && b.length <= 260)
+        .slice(0, 6);
 
       return {
         contactInfo: {
@@ -147,7 +285,7 @@ class ClaudeClient {
           phone,
           location:
             prompt.match(
-              /(?:San Francisco|New York|Seattle|Austin|Chicago|Boston|Los Angeles|Remote|London|Toronto|Bangalore|Mumbai|Delhi)/i
+              /(?:San Francisco|New York|Seattle|Austin|Chicago|Boston|Los Angeles|Portland|Remote|London|Toronto|Bangalore|Mumbai|Delhi)/i
             )?.[0] || 'Remote',
           links: [
             prompt.match(/linkedin\.com\/in\/[\w-]+/i)?.[0]
@@ -158,24 +296,20 @@ class ClaudeClient {
         summary,
         experience: [
           {
-            company:
-              lines.find((l) => /technologies|labs|solutions|inc|corp|co|systems|company/i.test(l)) ||
-              'Innovative Tech Enterprise',
-            role:
-              lines.find((l) => /engineer|manager|developer|architect|designer|lead|specialist/i.test(l)) ||
-              'Technical Professional',
+            company: companyLine ? companyLine.slice(0, 70) : 'Technology Organization',
+            role: roleMatch?.[1] ? roleMatch[1].trim() : 'Technical Professional',
             location: 'Remote',
-            startDate: '2023-01',
-            endDate: 'Present',
-            current: true,
+            startDate: dateRangeMatch?.[1] || '2023-01',
+            endDate: dateRangeMatch?.[2] || 'Present',
+            current: /present/i.test(dateRangeMatch?.[2] || 'Present'),
             bullets:
-              bullets.length > 0
-                ? bullets
+              extractedBullets.length > 0
+                ? extractedBullets
                 : [
                     'Led cross-functional initiatives improving system throughput and delivery metrics.',
                     'Engineered resilient architectural components with full test coverage.',
                   ],
-            skills: skills.slice(0, 5),
+            skills: skills.slice(0, 6),
           },
         ],
         education: [

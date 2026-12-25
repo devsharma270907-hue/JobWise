@@ -24,8 +24,7 @@ const envSchema = z.object({
   // Encryption Key (AES-256-GCM requires 32 bytes -> 64 hex characters)
   ENCRYPTION_KEY: z
     .string()
-    .length(64, 'ENCRYPTION_KEY must be exactly 64 hex characters (32 bytes)')
-    .default('c805980b94597caf987f0a6b7208aa94275a462cf7e215678ecb3c3de17c0948'),
+    .length(64, 'ENCRYPTION_KEY must be exactly 64 hex characters (32 bytes)'),
 
   // AI Integration (Claude)
   ANTHROPIC_API_KEY: z.string().default('mock_dev_key'),

@@ -1,11 +1,10 @@
 services:
-  # ── JobWise Backend API Service ──────────────────────────────────────────────
+  # ── JobWise Unified Full-Stack Web Service (Backend API + React SPA) ─────────
   - type: web
-    name: jobwise-backend
+    name: jobwise-full
     runtime: node
     plan: free
-    rootDir: backend
-    buildCommand: npm install && npm run build
+    buildCommand: npm run build
     startCommand: npm start
     healthCheckPath: /health
     autoDeploy: true
@@ -21,38 +20,10 @@ services:
       - key: JWT_REFRESH_SECRET
         generateValue: true
       - key: ENCRYPTION_KEY
-        value: c805980b94597caf987f0a6b7208aa94275a462cf7e215678ecb3c3de17c0948
-      - key: CLIENT_URL
-        fromService:
-          type: static
-          name: jobwise-frontend
-          property: url
-      - key: CORS_ORIGINS
-        fromService:
-          type: static
-          name: jobwise-frontend
-          property: url
+        sync: false
       - key: STORAGE_DRIVER
         value: local
       - key: UPLOAD_DIR
         value: ./uploads
       - key: ANTHROPIC_API_KEY
-        value: mock_dev_key
-
-  # ── JobWise Frontend Static Site ─────────────────────────────────────────────
-  - type: static
-    name: jobwise-frontend
-    rootDir: frontend
-    buildCommand: npm install && npm run build
-    staticPublishPath: dist
-    autoDeploy: true
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
-    envVars:
-      - key: VITE_API_BASE_URL
-        fromService:
-          type: web
-          name: jobwise-backend
-          property: url
+        sync: false

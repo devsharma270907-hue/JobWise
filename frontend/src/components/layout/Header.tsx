@@ -1,160 +1,74 @@
 import React from 'react';
-import { Sun, Moon, Laptop, Search, PlusCircle } from 'lucide-react';
-import { useTheme, THEME_PRESETS } from '../../lib/theme/ThemeProvider';
+import { Sun, Moon, Laptop, Search, Plus, Menu } from 'lucide-react';
+import { useTheme } from '../../lib/theme/ThemeProvider';
 import { useNavigate } from 'react-router-dom';
 
 interface HeaderProps {
   onOpenCommandPalette?: () => void;
+  onOpenMobileNav?: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ onOpenCommandPalette }) => {
-  const { mode, setMode, accentColor, setPreset } = useTheme();
+export const Header: React.FC<HeaderProps> = ({
+  onOpenCommandPalette,
+  onOpenMobileNav,
+}) => {
+  const { mode, setMode } = useTheme();
   const navigate = useNavigate();
 
   const cycleMode = () => {
-    if (mode === 'light') setMode('dark');
-    else if (mode === 'dark') setMode('system');
-    else setMode('light');
+    if (mode === 'dark') setMode('light');
+    else if (mode === 'light') setMode('system');
+    else setMode('dark');
   };
 
   const getModeIcon = () => {
-    if (mode === 'light') return <Sun size={17} style={{ color: '#f59e0b' }} />;
-    if (mode === 'dark') return <Moon size={17} style={{ color: '#6366f1' }} />;
-    return <Laptop size={17} style={{ color: 'var(--text-muted)' }} />;
+    if (mode === 'light') return <Sun size={15} className="text-[var(--warning)]" />;
+    if (mode === 'dark') return <Moon size={15} className="text-[var(--primary)]" />;
+    return <Laptop size={15} className="text-[var(--text-muted)]" />;
   };
 
   return (
-    <header
-      style={{
-        height: '64px',
-        backgroundColor: 'var(--bg-surface-glass)',
-        backdropFilter: 'blur(var(--backdrop-blur))',
-        WebkitBackdropFilter: 'blur(var(--backdrop-blur))',
-        borderBottom: '1px solid var(--border-subtle)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        padding: '0 1.75rem',
-        position: 'sticky',
-        top: 0,
-        zIndex: 30,
-      }}
-    >
-      {/* Quick Search Launcher */}
-      <button
-        onClick={onOpenCommandPalette}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.65rem',
-          padding: '0.45rem 0.85rem',
-          backgroundColor: 'var(--bg-app)',
-          border: '1px solid var(--border-subtle)',
-          borderRadius: 'var(--radius-full)',
-          color: 'var(--text-muted)',
-          fontSize: '0.84rem',
-          cursor: 'pointer',
-          width: '260px',
-          transition: 'all var(--transition-fast)',
-        }}
-      >
-        <Search size={15} style={{ color: 'var(--text-subtle)' }} />
-        <span>Search jobs, apps, tools...</span>
-        <kbd
-          style={{
-            marginLeft: 'auto',
-            fontSize: '0.68rem',
-            padding: '2px 6px',
-            backgroundColor: 'var(--bg-surface)',
-            border: '1px solid var(--border-subtle)',
-            borderRadius: 'var(--radius-sm)',
-            color: 'var(--text-subtle)',
-            fontFamily: 'var(--font-mono)',
-          }}
-        >
-          Ctrl+K
-        </kbd>
-      </button>
-
-      {/* Right Actions: Accent Color Swatches + Theme Toggle + Fast Action */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-        {/* Quick Accent Switcher Dots */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '5px',
-            padding: '4px 8px',
-            backgroundColor: 'var(--bg-app)',
-            borderRadius: 'var(--radius-full)',
-            border: '1px solid var(--border-subtle)',
-          }}
-          title="Quick Theme Accent Colors"
-        >
-          {THEME_PRESETS.slice(0, 5).map((preset) => {
-            const isSelected = accentColor.toLowerCase() === preset.hex.toLowerCase();
-            return (
-              <button
-                key={preset.id}
-                onClick={() => setPreset(preset.id)}
-                style={{
-                  width: '16px',
-                  height: '16px',
-                  borderRadius: 'var(--radius-full)',
-                  backgroundColor: preset.hex,
-                  border: isSelected ? '2px solid var(--text-main)' : 'none',
-                  cursor: 'pointer',
-                  transform: isSelected ? 'scale(1.2)' : 'scale(1)',
-                  transition: 'transform var(--transition-fast)',
-                  padding: 0,
-                }}
-                title={preset.name}
-              />
-            );
-          })}
-        </div>
-
-        {/* Theme Mode Toggle */}
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-glass)] px-4 backdrop-blur-md md:px-7">
+      <div className="flex items-center gap-3">
         <button
+          type="button"
+          onClick={onOpenMobileNav}
+          aria-label="Open navigation"
+          className="flex h-9 w-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-main)] md:hidden"
+        >
+          <Menu size={17} />
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenCommandPalette}
+          className="flex w-52 items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-main)] sm:w-68"
+        >
+          <Search size={14} className="shrink-0 text-[var(--text-subtle)]" />
+          <span className="truncate">Search jobs, pages, commands...</span>
+          <kbd className="ml-auto hidden rounded border border-[var(--border-subtle)] bg-[var(--bg-app)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-subtle)] sm:inline-block">
+            Ctrl K
+          </kbd>
+        </button>
+      </div>
+
+      <div className="flex items-center gap-2.5">
+        <button
+          type="button"
           onClick={cycleMode}
-          style={{
-            width: '36px',
-            height: '36px',
-            borderRadius: 'var(--radius-md)',
-            backgroundColor: 'var(--bg-app)',
-            border: '1px solid var(--border-subtle)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'pointer',
-            transition: 'background-color var(--transition-fast)',
-          }}
-          title={`Theme Mode: ${mode} (Click to change)`}
+          title={`Theme: ${mode}`}
+          className="flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-colors hover:border-[var(--border-strong)]"
         >
           {getModeIcon()}
         </button>
 
-        {/* Action Button: Tailor New Application */}
         <button
+          type="button"
           onClick={() => navigate('/jobs')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.45rem',
-            padding: '0.5rem 0.95rem',
-            backgroundColor: 'var(--primary)',
-            color: 'var(--primary-fg)',
-            border: 'none',
-            borderRadius: 'var(--radius-md)',
-            fontWeight: 600,
-            fontSize: '0.84rem',
-            cursor: 'pointer',
-            boxShadow: '0 2px 8px -2px var(--primary-glow)',
-            transition: 'all var(--transition-fast)',
-          }}
+          className="inline-flex items-center gap-1.5 rounded-md bg-[var(--primary)] px-3 py-1.5 text-xs font-semibold text-[var(--primary-fg)] transition-colors hover:bg-[var(--primary-hover)]"
         >
-          <PlusCircle size={15} />
-          <span>Tailor Application</span>
+          <Plus size={14} />
+          <span className="hidden sm:inline">Find Jobs</span>
         </button>
       </div>
     </header>

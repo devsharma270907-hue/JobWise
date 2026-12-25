@@ -2,16 +2,16 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Search,
-  LayoutDashboard,
+  LayoutGrid,
   Briefcase,
   Kanban,
   FileText,
-  Mic,
   TrendingUp,
-  Sparkles,
+  MessageSquare,
+  UserCircle,
   Settings,
-  Sun,
   Moon,
+  Sun,
   X,
 } from 'lucide-react';
 import { useTheme } from '../../lib/theme/ThemeProvider';
@@ -24,155 +24,96 @@ interface CommandPaletteProps {
 export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose }) => {
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
-  const { mode, setMode } = useTheme();
+  const { setMode, resolvedMode } = useTheme();
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         if (isOpen) onClose();
-        else setQuery('');
       } else if (e.key === 'Escape' && isOpen) {
         onClose();
       }
     };
-
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
-  const actions = [
-    { label: 'Go to Dashboard', icon: LayoutDashboard, run: () => navigate('/dashboard') },
-    { label: 'Browse Job Matches', icon: Briefcase, run: () => navigate('/jobs') },
-    { label: 'View Application CRM & Kanban', icon: Kanban, run: () => navigate('/applications') },
-    { label: 'Manage Resume & ATS Score', icon: FileText, run: () => navigate('/resume') },
-    { label: 'Launch Mock Interview Studio', icon: Mic, run: () => navigate('/interview-prep') },
-    { label: 'Explore Skill Roadmap', icon: TrendingUp, run: () => navigate('/skill-gaps') },
-    { label: 'Freelance Gigs Marketplace', icon: Sparkles, run: () => navigate('/freelance') },
-    { label: 'Appearance & Theme Settings', icon: Settings, run: () => navigate('/settings') },
+  const commands = [
+    { label: 'Go to Overview', icon: LayoutGrid, run: () => navigate('/dashboard') },
+    { label: 'Find Jobs', icon: Briefcase, run: () => navigate('/jobs') },
+    { label: 'Open My Applications', icon: Kanban, run: () => navigate('/applications') },
+    { label: 'Open Resume Analysis', icon: FileText, run: () => navigate('/resume') },
+    { label: 'Open Skill Development', icon: TrendingUp, run: () => navigate('/skill-gaps') },
+    { label: 'Launch Mock Interviews', icon: MessageSquare, run: () => navigate('/interview-prep') },
+    { label: 'Open Profile', icon: UserCircle, run: () => navigate('/profile') },
+    { label: 'Open Settings', icon: Settings, run: () => navigate('/settings') },
     {
-      label: `Switch to ${mode === 'dark' ? 'Light' : 'Dark'} Mode`,
-      icon: mode === 'dark' ? Sun : Moon,
-      run: () => setMode(mode === 'dark' ? 'light' : 'dark'),
+      label: `Switch to ${resolvedMode === 'dark' ? 'Light' : 'Dark'} Mode`,
+      icon: resolvedMode === 'dark' ? Sun : Moon,
+      run: () => setMode(resolvedMode === 'dark' ? 'light' : 'dark'),
     },
   ];
 
-  const filtered = actions.filter((a) =>
-    a.label.toLowerCase().includes(query.toLowerCase())
+  const filtered = commands.filter((c) =>
+    c.label.toLowerCase().includes(query.trim().toLowerCase())
   );
 
   return (
     <div
       onClick={onClose}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.6)',
-        backdropFilter: 'blur(4px)',
-        display: 'flex',
-        alignItems: 'flex-start',
-        justifyContent: 'center',
-        paddingTop: '15vh',
-        zIndex: 100,
-        animation: 'fadeIn 0.15s ease-out',
-      }}
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/65 px-4 pt-[15vh] backdrop-blur-xs"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        style={{
-          width: '560px',
-          maxWidth: '92vw',
-          backgroundColor: 'var(--bg-surface)',
-          border: '1px solid var(--border-subtle)',
-          borderRadius: 'var(--radius-lg)',
-          boxShadow: 'var(--shadow-xl)',
-          overflow: 'hidden',
-        }}
+        className="w-full max-w-lg overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-card)] shadow-2xl"
       >
-        {/* Search Input Bar */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.75rem',
-            padding: '0.9rem 1.15rem',
-            borderBottom: '1px solid var(--border-subtle)',
-          }}
-        >
-          <Search size={18} style={{ color: 'var(--primary)' }} />
+        <div className="flex items-center gap-2.5 border-b border-[var(--border-subtle)] px-4 py-3">
+          <Search size={16} className="text-[var(--text-subtle)]" />
           <input
-            autoFocus
             type="text"
+            autoFocus
+            placeholder="Type a command or jump to..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Type a command or search..."
-            style={{
-              flex: 1,
-              background: 'none',
-              border: 'none',
-              outline: 'none',
-              fontSize: '0.95rem',
-              color: 'var(--text-main)',
-            }}
+            className="flex-1 bg-transparent text-sm text-[var(--text-main)] outline-none placeholder:text-[var(--text-subtle)]"
           />
           <button
+            type="button"
             onClick={onClose}
-            style={{
-              background: 'none',
-              border: 'none',
-              color: 'var(--text-muted)',
-              cursor: 'pointer',
-              padding: '2px',
-            }}
+            aria-label="Close command palette"
+            className="rounded p-1 text-[var(--text-subtle)] hover:text-[var(--text-main)]"
           >
-            <X size={16} />
+            <X size={15} />
           </button>
         </div>
 
-        {/* Action Items List */}
-        <div style={{ maxHeight: '320px', overflowY: 'auto', padding: '0.5rem' }}>
-          {filtered.length === 0 ? (
-            <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-              No commands found matching "{query}"
-            </div>
-          ) : (
-            filtered.map((item, idx) => {
-              const Icon = item.icon;
+        <div className="max-h-72 space-y-1 overflow-y-auto p-2">
+          {filtered.length > 0 ? (
+            filtered.map((cmd) => {
+              const Icon = cmd.icon;
               return (
-                <div
-                  key={idx}
+                <button
+                  key={cmd.label}
+                  type="button"
                   onClick={() => {
-                    item.run();
+                    cmd.run();
+                    setQuery('');
                     onClose();
                   }}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.75rem',
-                    padding: '0.65rem 0.85rem',
-                    borderRadius: 'var(--radius-md)',
-                    cursor: 'pointer',
-                    fontSize: '0.88rem',
-                    color: 'var(--text-main)',
-                    transition: 'background-color var(--transition-fast)',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = 'var(--primary-light)';
-                    e.currentTarget.style.color = 'var(--primary)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = 'transparent';
-                    e.currentTarget.style.color = 'var(--text-main)';
-                  }}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-[var(--text-main)] transition-colors hover:bg-[var(--bg-surface-hover)]"
                 >
-                  <Icon size={17} style={{ flexShrink: 0 }} />
-                  <span style={{ flex: 1 }}>{item.label}</span>
-                  <span style={{ fontSize: '0.72rem', color: 'var(--text-subtle)' }}>Jump</span>
-                </div>
+                  <Icon size={15} className="text-[var(--primary)]" />
+                  <span>{cmd.label}</span>
+                </button>
               );
             })
+          ) : (
+            <div className="py-8 text-center text-xs text-[var(--text-muted)]">
+              No commands match "{query}".
+            </div>
           )}
         </div>
       </div>

@@ -11,7 +11,7 @@ export class FreelanceGigService {
       filter.status = status;
     }
     if (userId) {
-      filter.$or = [{ userId }, { userId: { $exists: false } }];
+      filter.userId = userId;
     }
     return await FreelanceGigModel.find(filter).sort({ createdAt: -1 });
   }

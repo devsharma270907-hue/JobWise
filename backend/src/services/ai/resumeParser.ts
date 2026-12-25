@@ -78,31 +78,85 @@ function decodeAscii85(str: string): Buffer {
 }
 
 /**
- * Extracts plain text from decoded PostScript/PDF stream operators (Tj, TJ, ', ")
+ * Decodes PDF string literal escapes, including octal sequences like \177 (bullet) and \226 (en-dash).
+ */
+function decodePdfString(raw: string): string {
+  const octalMap: Record<number, string> = {
+    0o177: '•',
+    0o205: '…',
+    0o221: "'",
+    0o222: "'",
+    0o223: '"',
+    0o224: '"',
+    0o225: '•',
+    0o226: '–',
+    0o227: '—',
+  };
+
+  return raw
+    .replace(/\\([0-7]{1,3})/g, (_, oct: string) => {
+      const code = parseInt(oct, 8);
+      if (octalMap[code]) return octalMap[code];
+      if (code >= 32 && code <= 126) return String.fromCharCode(code);
+      if (code >= 160 && code <= 255) return String.fromCharCode(code);
+      return ' ';
+    })
+    .replace(/\\n/g, '\n')
+    .replace(/\\r/g, '\r')
+    .replace(/\\t/g, '\t')
+    .replace(/\\([()\\])/g, '$1');
+}
+
+/**
+ * Extracts plain text with line breaks from decoded PostScript/PDF stream operators (Tj, TJ, Td, TD, T*, Tm, ET)
  */
 function extractTextFromStream(content: string): string {
-  const textBlocks: string[] = [];
-  const tjRegex = /\(([^)\\]*(?:\\.[^)\\]*)*)\)\s*Tj/g;
+  const lines: string[] = [];
+  let currentLine = '';
+
+  const flushLine = () => {
+    const trimmed = currentLine.replace(/[ \t]+/g, ' ').trim();
+    if (trimmed) lines.push(trimmed);
+    currentLine = '';
+  };
+
+  // Match text-showing operators and line/positioning operators in stream order
+  const tokenRegex =
+    /\(((?:[^()\\]|\\.)*)\)\s*Tj|\[((?:[^\[\]]|\((?:[^()\\]|\\.)*\))*)\]\s*TJ|(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+T[dD]|T\*|ET/g;
   let match: RegExpExecArray | null;
-  while ((match = tjRegex.exec(content)) !== null) {
-    const val = match[1];
-    if (val) {
-      textBlocks.push(val.replace(/\\([()\\])/g, '$1'));
-    }
-  }
 
-  const arrayRegex = /\[(.*?)\]\s*TJ/g;
-  while ((match = arrayRegex.exec(content)) !== null) {
-    const inner = match[1];
-    if (inner) {
-      const subMatches = inner.match(/\(([^)\\]*(?:\\.[^)\\]*)*)\)/g);
-      if (subMatches) {
-        textBlocks.push(subMatches.map((m) => m.slice(1, -1).replace(/\\([()\\])/g, '$1')).join(' '));
+  while ((match = tokenRegex.exec(content)) !== null) {
+    if (match[1] !== undefined) {
+      const decoded = decodePdfString(match[1]);
+      if (decoded) currentLine += (currentLine && !currentLine.endsWith(' ') ? ' ' : '') + decoded;
+    } else if (match[2] !== undefined) {
+      const inner = match[2];
+      const partRegex = /\(((?:[^()\\]|\\.)*)\)|(-?\d+(?:\.\d+)?)/g;
+      let pMatch: RegExpExecArray | null;
+      let tjText = '';
+      while ((pMatch = partRegex.exec(inner)) !== null) {
+        if (pMatch[1] !== undefined) {
+          tjText += decodePdfString(pMatch[1]);
+        } else if (pMatch[2] !== undefined && parseFloat(pMatch[2]) < -120) {
+          if (tjText && !tjText.endsWith(' ')) tjText += ' ';
+        }
       }
+      if (tjText.trim()) {
+        currentLine += (currentLine && !currentLine.endsWith(' ') ? ' ' : '') + tjText.trim();
+      }
+    } else if (match[4] !== undefined) {
+      // Td / TD: non-zero vertical offset starts a new line
+      if (Math.abs(parseFloat(match[4])) > 0.5) {
+        flushLine();
+      }
+    } else {
+      // T* or ET
+      flushLine();
     }
   }
+  flushLine();
 
-  return textBlocks.join(' ');
+  return lines.join('\n');
 }
 
 /**

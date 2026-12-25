@@ -1,250 +1,350 @@
 import React, { useState } from 'react';
-import { Mic, MicOff, Clock, Award, MessageSquare, Play } from 'lucide-react';
-import { useAuth } from '../../auth/AuthProvider';
+import {
+  MessageSquare,
+  Send,
+  Sparkles,
+  CheckCircle2,
+  AlertTriangle,
+  Plus,
+  Loader2,
+} from 'lucide-react';
+import {
+  useInterviewSessions,
+  useGenerateInterview,
+  useEvaluateAnswer,
+  type InterviewSession,
+} from '../../lib/api/interviewPrep';
+import { PageTransition, SkeletonBlock } from '../../components/ui/MotionPrimitives';
 
 export const InterviewStudioPage: React.FC = () => {
-  const { user } = useAuth();
-  const isDemoUser = user?.email === 'demo@jobwise.ai';
+  const { data: sessions = [], isLoading } = useInterviewSessions();
+  const generateMutation = useGenerateInterview();
+  const evaluateMutation = useEvaluateAnswer();
 
-  const demoQuestions = [
-    {
-      q: 'Tell me about a time you handled a difficult technical tradeoff under tight deadlines.',
-      type: 'Behavioral (STAR Method)',
-      role: 'Full Stack Engineer @ Datadog',
-    },
-    {
-      q: 'How would you architect a real-time collaborative document editor handling 10,000 concurrent updates?',
-      type: 'System Design',
-      role: 'Full Stack Engineer @ Datadog',
-    },
-  ];
+  const [jobTitle, setJobTitle] = useState('');
+  const [company, setCompany] = useState('');
+  const [description, setDescription] = useState('');
+  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
+  const [activeQuestionIdx, setActiveQuestionIdx] = useState(0);
+  const [answerDraft, setAnswerDraft] = useState('');
 
-  const [customRole, setCustomRole] = useState('');
-  const [activeSession, setActiveSession] = useState<{ q: string; type: string; role: string } | null>(
-    isDemoUser ? demoQuestions[0] : null
-  );
-  const [isRecording, setIsRecording] = useState(false);
-  const timer = 120;
+  const activeSession: InterviewSession | undefined =
+    sessions.find((s) => s._id === selectedSessionId) || sessions[0];
 
-  const handleStartPractice = (e: React.FormEvent) => {
+  const activeQuestion = activeSession?.questions?.[activeQuestionIdx];
+  const latestEvaluation =
+    activeQuestion?.userAnswers?.[activeQuestion.userAnswers.length - 1];
+
+  const handleGenerate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customRole.trim()) return;
-
-    setActiveSession({
-      q: `Tell me about your experience building applications with ${customRole.trim()} and how you approach debugging complex production issues.`,
-      type: 'Technical & Behavioral (STAR)',
-      role: customRole.trim(),
+    if (!jobTitle.trim() || !company.trim()) return;
+    const res = await generateMutation.mutateAsync({
+      jobTitle: jobTitle.trim(),
+      company: company.trim(),
+      description: description.trim() || undefined,
     });
+    setSelectedSessionId(res.session._id);
+    setActiveQuestionIdx(0);
+    setJobTitle('');
+    setCompany('');
+    setDescription('');
+  };
+
+  const handleSubmitAnswer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeSession || !activeQuestion || !answerDraft.trim()) return;
+    await evaluateMutation.mutateAsync({
+      sessionId: activeSession._id,
+      questionId: activeQuestion.id,
+      answer: answerDraft.trim(),
+    });
+    setAnswerDraft('');
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-      <div>
-        <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.02em' }}>
-          Interactive Voice & Timed Mock Interview Studio
+    <PageTransition className="space-y-6">
+      <div className="border-b border-[var(--border-subtle)] pb-5">
+        <p className="font-mono text-xs uppercase tracking-widest text-[var(--primary)]">
+          Practice Studio
+        </p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[var(--text-main)]">
+          Mock Interviews
         </h1>
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '0.2rem' }}>
-          Practice role-specific interview questions with live speech-to-text and multi-dimensional STAR scoring.
+        <p className="mt-1 text-sm text-[var(--text-muted)]">
+          Generate role-specific questions, practice in a chat-based loop, and review structured feedback.
         </p>
       </div>
 
-      {/* If No Active Session (Fresh User Canvas) */}
-      {!activeSession ? (
-        <div
-          className="card-surface"
-          style={{
-            padding: '3rem 2rem',
-            textAlign: 'center',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '1.25rem',
-            borderRadius: 'var(--radius-lg)',
-            border: '2px dashed var(--border-subtle)',
-          }}
-        >
-          <div
-            style={{
-              width: '60px',
-              height: '60px',
-              borderRadius: 'var(--radius-full)',
-              backgroundColor: 'var(--primary-light)',
-              color: 'var(--primary)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <MessageSquare size={28} />
-          </div>
-          <div>
-            <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-main)' }}>
-              Start a New Mock Interview Session
-            </h2>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', maxWidth: '440px', marginTop: '0.35rem' }}>
-              No mock questions are pre-loaded for your account. Enter your target role or tech stack below to practice role-tailored questions.
-            </p>
-          </div>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Left: Setup & Session History */}
+        <div className="space-y-5 lg:col-span-4">
+          <form onSubmit={handleGenerate} className="card-surface space-y-3.5 p-5">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-main)]">
+              <Plus size={15} className="text-[var(--primary)]" />
+              <span>New Interview Setup</span>
+            </div>
 
-          <form
-            onSubmit={handleStartPractice}
-            style={{ display: 'flex', gap: '0.5rem', width: '100%', maxWidth: '420px', flexWrap: 'wrap' }}
-          >
-            <input
-              type="text"
-              required
-              placeholder="e.g. Frontend Engineer, React Dev, Data Analyst"
-              value={customRole}
-              onChange={(e) => setCustomRole(e.target.value)}
-              style={{
-                flex: 1,
-                minWidth: '220px',
-                padding: '0.65rem 0.85rem',
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--border-subtle)',
-                backgroundColor: 'var(--bg-app)',
-                color: 'var(--text-main)',
-                fontSize: '0.88rem',
-                outline: 'none',
-              }}
-            />
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[var(--text-muted)]">
+                Target Role
+              </label>
+              <input
+                type="text"
+                required
+                value={jobTitle}
+                onChange={(e) => setJobTitle(e.target.value)}
+                placeholder="e.g. Senior Frontend Engineer"
+                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] px-3 py-2 text-xs text-[var(--text-main)] outline-none focus:border-[var(--primary)]"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[var(--text-muted)]">
+                Company
+              </label>
+              <input
+                type="text"
+                required
+                value={company}
+                onChange={(e) => setCompany(e.target.value)}
+                placeholder="e.g. Linear"
+                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] px-3 py-2 text-xs text-[var(--text-main)] outline-none focus:border-[var(--primary)]"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[var(--text-muted)]">
+                Focus / Context (Optional)
+              </label>
+              <textarea
+                rows={2}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="System design, React performance, STAR behavioral..."
+                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] px-3 py-2 text-xs text-[var(--text-main)] outline-none focus:border-[var(--primary)]"
+              />
+            </div>
+
             <button
               type="submit"
-              style={{
-                padding: '0.65rem 1.15rem',
-                backgroundColor: 'var(--primary)',
-                color: 'var(--primary-fg)',
-                border: 'none',
-                borderRadius: 'var(--radius-md)',
-                fontWeight: 600,
-                fontSize: '0.86rem',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-              }}
+              disabled={generateMutation.isPending}
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-[var(--primary-fg)] transition-colors hover:bg-[var(--primary-hover)] disabled:opacity-60"
             >
-              <Play size={15} />
-              <span>Begin Session</span>
+              {generateMutation.isPending ? (
+                <Loader2 size={14} className="animate-spin" />
+              ) : (
+                <Sparkles size={14} />
+              )}
+              <span>{generateMutation.isPending ? 'Generating...' : 'Generate Questions'}</span>
             </button>
           </form>
+
+          {/* Past Sessions */}
+          <div className="card-surface p-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Sessions ({sessions.length})
+            </h3>
+            {isLoading ? (
+              <SkeletonBlock className="mt-3 h-20" />
+            ) : sessions.length > 0 ? (
+              <div className="mt-3 space-y-1.5">
+                {sessions.map((s) => {
+                  const selected = activeSession?._id === s._id;
+                  return (
+                    <button
+                      key={s._id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedSessionId(s._id);
+                        setActiveQuestionIdx(0);
+                      }}
+                      className={`w-full rounded-lg border px-3 py-2.5 text-left transition-colors ${
+                        selected
+                          ? 'border-[var(--primary)] bg-[var(--primary-light)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-app)] hover:border-[var(--border-strong)]'
+                      }`}
+                    >
+                      <div className="truncate text-xs font-semibold text-[var(--text-main)]">
+                        {s.jobTitle}
+                      </div>
+                      <div className="truncate text-[11px] text-[var(--text-muted)]">
+                        {s.company} · {s.questions.length} questions
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="mt-3 text-xs text-[var(--text-subtle)]">
+                No sessions yet. Create one above to begin.
+              </p>
+            )}
+          </div>
         </div>
-      ) : (
-        /* Main Studio Arena */
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.5rem' }}>
-          {/* Question & Voice Answer Console */}
-          <div className="card-surface" style={{ padding: '2rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span
-                  style={{
-                    padding: '3px 10px',
-                    backgroundColor: 'var(--primary-light)',
-                    color: 'var(--primary)',
-                    borderRadius: 'var(--radius-full)',
-                    fontSize: '0.75rem',
-                    fontWeight: 700,
-                  }}
-                >
-                  {activeSession.type}
-                </span>
-                <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-                  Role: {activeSession.role}
-                </span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--warning)', fontWeight: 700, fontSize: '0.9rem' }}>
-                <Clock size={16} />
-                <span>{Math.floor(timer / 60)}:{(timer % 60).toString().padStart(2, '0')}</span>
-              </div>
-            </div>
 
-            <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-main)', lineHeight: 1.4 }}>
-              "{activeSession.q}"
-            </h2>
-
-            <div
-              style={{
-                padding: '1.25rem',
-                backgroundColor: 'var(--bg-app)',
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--border-subtle)',
-                minHeight: '140px',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'center',
-                alignItems: 'center',
-                textAlign: 'center',
-              }}
-            >
-              {isRecording ? (
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
-                  <div style={{ width: '12px', height: '12px', borderRadius: '50%', backgroundColor: 'var(--danger)' }} />
-                  <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-main)' }}>
-                    Listening via Web Speech API... Speak clearly.
-                  </span>
+        {/* Right: Chat-Based Interview Workspace */}
+        <div className="lg:col-span-8">
+          {activeSession && activeQuestion ? (
+            <div className="card-surface flex flex-col p-6">
+              {/* Question Tabs */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
+                <div>
+                  <div className="text-xs font-medium text-[var(--primary)]">
+                    {activeSession.company} · {activeSession.jobTitle}
+                  </div>
+                  <div className="text-xs text-[var(--text-muted)]">{activeQuestion.type}</div>
                 </div>
-              ) : (
-                <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                  Press the microphone button below to record your voice answer or practice your delivery.
-                </span>
-              )}
-            </div>
+                <div className="flex gap-1.5">
+                  {activeSession.questions.map((q, idx) => (
+                    <button
+                      key={q.id}
+                      type="button"
+                      onClick={() => setActiveQuestionIdx(idx)}
+                      className={`rounded-md border px-2.5 py-1 font-mono text-xs font-medium ${
+                        idx === activeQuestionIdx
+                          ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-fg)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-app)] text-[var(--text-muted)]'
+                      }`}
+                    >
+                      Q{idx + 1}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-            {/* Controls */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '1rem' }}>
-              <button
-                onClick={() => setIsRecording(!isRecording)}
-                style={{
-                  width: '56px',
-                  height: '56px',
-                  borderRadius: 'var(--radius-full)',
-                  backgroundColor: isRecording ? 'var(--danger)' : 'var(--primary)',
-                  color: '#ffffff',
-                  border: 'none',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  boxShadow: '0 4px 15px -2px var(--primary-glow)',
-                  transition: 'all var(--transition-fast)',
-                }}
+              {/* Conversation Thread */}
+              <div className="my-5 space-y-4">
+                {/* Interviewer Prompt */}
+                <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] p-4">
+                  <div className="mb-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--primary)]">
+                    Interviewer
+                  </div>
+                  <p className="text-sm leading-relaxed text-[var(--text-main)]">
+                    {activeQuestion.question}
+                  </p>
+                  {activeQuestion.context && (
+                    <p className="mt-2 text-xs text-[var(--text-muted)]">
+                      Focus: {activeQuestion.context}
+                    </p>
+                  )}
+                </div>
+
+                {/* Candidate Answers + Evaluations */}
+                {activeQuestion.userAnswers.map((ans, idx) => (
+                  <div key={idx} className="space-y-3">
+                    <div className="ml-6 rounded-lg border border-[var(--primary)]/30 bg-[var(--primary-light)] p-4">
+                      <div className="mb-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--primary)]">
+                        Your Response
+                      </div>
+                      <p className="whitespace-pre-line text-xs leading-relaxed text-[var(--text-main)]">
+                        {ans.answer}
+                      </p>
+                    </div>
+
+                    <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold text-[var(--text-main)]">
+                          Performance Summary
+                        </span>
+                        <span className="rounded border border-[var(--success)]/35 bg-[var(--success-light)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--success)]">
+                          {ans.score} / 100
+                        </span>
+                      </div>
+
+                      <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+                        <div className="space-y-1">
+                          <div className="text-[11px] font-semibold text-[var(--success)]">
+                            Strengths
+                          </div>
+                          {ans.strengths.map((s, i) => (
+                            <div
+                              key={i}
+                              className="flex items-start gap-1.5 text-xs text-[var(--text-muted)]"
+                            >
+                              <CheckCircle2
+                                size={12}
+                                className="mt-0.5 shrink-0 text-[var(--success)]"
+                              />
+                              <span>{s}</span>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="space-y-1">
+                          <div className="text-[11px] font-semibold text-[var(--warning)]">
+                            Improvements
+                          </div>
+                          {ans.improvements.map((imp, i) => (
+                            <div
+                              key={i}
+                              className="flex items-start gap-1.5 text-xs text-[var(--text-muted)]"
+                            >
+                              <AlertTriangle
+                                size={12}
+                                className="mt-0.5 shrink-0 text-[var(--warning)]"
+                              />
+                              <span>{imp}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+
+                {!latestEvaluation && (
+                  <p className="text-xs text-[var(--text-subtle)]">
+                    Type your response below using the STAR framework (Situation, Task, Action,
+                    Result) to receive an evaluation.
+                  </p>
+                )}
+              </div>
+
+              {/* Composer */}
+              <form
+                onSubmit={handleSubmitAnswer}
+                className="mt-auto space-y-3 border-t border-[var(--border-subtle)] pt-4"
               >
-                {isRecording ? <MicOff size={24} /> : <Mic size={24} />}
-              </button>
-            </div>
-          </div>
-
-          {/* STAR Scoring Rubric Radar Feedback */}
-          <div className="card-surface" style={{ padding: '2rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Award size={20} style={{ color: 'var(--primary)' }} />
-              <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-main)' }}>
-                STAR Rubric Assessment
-              </h3>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-              {[
-                { dim: 'Situation & Task Context', score: isRecording ? 85 : 0, tip: 'Set the scene with concrete constraints and deadlines.' },
-                { dim: 'Action Specificity (I vs We)', score: isRecording ? 90 : 0, tip: 'Highlight your specific contribution and architectural decisions.' },
-                { dim: 'Quantifiable Results', score: isRecording ? 80 : 0, tip: 'Cite measurable metrics (e.g. latency, revenue, efficiency).' },
-                { dim: 'Technical Depth', score: isRecording ? 88 : 0, tip: 'Demonstrate deep understanding of system tradeoffs.' },
-              ].map((metric, i) => (
-                <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', fontWeight: 600 }}>
-                    <span>{metric.dim}</span>
-                    <span style={{ color: 'var(--primary)' }}>{metric.score}%</span>
-                  </div>
-                  <div style={{ height: '6px', backgroundColor: 'var(--border-subtle)', borderRadius: 'var(--radius-full)', overflow: 'hidden' }}>
-                    <div style={{ height: '100%', width: `${metric.score}%`, backgroundColor: 'var(--primary)', transition: 'width 0.3s ease' }} />
-                  </div>
-                  <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{metric.tip}</span>
+                <textarea
+                  rows={4}
+                  required
+                  value={answerDraft}
+                  onChange={(e) => setAnswerDraft(e.target.value)}
+                  placeholder="Write your interview answer here..."
+                  className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] p-3 text-sm text-[var(--text-main)] outline-none placeholder:text-[var(--text-subtle)] focus:border-[var(--primary)]"
+                />
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={evaluateMutation.isPending}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-[var(--primary-fg)] transition-colors hover:bg-[var(--primary-hover)] disabled:opacity-60"
+                  >
+                    {evaluateMutation.isPending ? (
+                      <Loader2 size={14} className="animate-spin" />
+                    ) : (
+                      <Send size={14} />
+                    )}
+                    <span>
+                      {evaluateMutation.isPending ? 'Evaluating...' : 'Submit for Feedback'}
+                    </span>
+                  </button>
                 </div>
-              ))}
+              </form>
             </div>
-          </div>
+          ) : (
+            <div className="card-surface flex flex-col items-center justify-center border-dashed py-16 text-center">
+              <MessageSquare size={26} className="text-[var(--text-subtle)]" />
+              <h2 className="mt-3 text-base font-semibold text-[var(--text-main)]">
+                Start a Mock Interview
+              </h2>
+              <p className="mt-1 max-w-sm text-xs text-[var(--text-muted)]">
+                Enter your target role and company on the left to generate tailored interview
+                questions.
+              </p>
+            </div>
+          )}
         </div>
-      )}
-    </div>
+      </div>
+    </PageTransition>
   );
 };

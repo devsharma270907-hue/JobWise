@@ -1,251 +1,239 @@
-import React, { useState } from 'react';
-import { ExternalLink, BookOpen, Plus, TrendingUp } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { BookOpen, CheckCircle2, Plus, Target, TrendingUp } from 'lucide-react';
 import { useAuth } from '../../auth/AuthProvider';
-
-interface SkillItem {
-  id: string;
-  name: string;
-  status: 'missing' | 'acquired';
-  priority: string;
-  matchesImpact: string;
-  resource?: string;
-}
+import { useSkillGaps } from '../../lib/api/skillGaps';
+import { useUpdateProfile } from '../../lib/api/profile';
+import { PageTransition, SkeletonBlock } from '../../components/ui/MotionPrimitives';
 
 export const SkillGapsPage: React.FC = () => {
   const { user } = useAuth();
-  const isDemoUser = user?.email === 'demo@jobwise.ai';
+  const { data: gapData, isLoading } = useSkillGaps();
+  const updateProfile = useUpdateProfile();
 
-  const demoSkills: SkillItem[] = [
-    { id: 's1', name: 'Docker & Containerization', status: 'missing', priority: 'High', matchesImpact: '+14% match boost', resource: 'Docker for Node.js Microservices (Official Docs)' },
-    { id: 's2', name: 'GraphQL & Apollo Client', status: 'missing', priority: 'Medium', matchesImpact: '+9% match boost', resource: 'Fullstack GraphQL Mastery' },
-    { id: 's3', name: 'TypeScript Strict Mode', status: 'acquired', priority: 'Core', matchesImpact: 'Verified on Resume' },
-    { id: 's4', name: 'React 19 & Server Components', status: 'acquired', priority: 'Core', matchesImpact: 'Verified on Resume' },
-  ];
+  const [newSkill, setNewSkill] = useState('');
+  const [completedRoadmap, setCompletedRoadmap] = useState<Record<string, boolean>>({});
 
-  const [skills, setSkills] = useState<SkillItem[]>(isDemoUser ? demoSkills : []);
-  const [newSkillName, setNewSkillName] = useState('');
-  const [newPriority, setNewPriority] = useState('High');
+  const currentSkills = useMemo(() => {
+    const fromApi = gapData?.userSkills || [];
+    const fromProfile = user?.skills || [];
+    return Array.from(new Set([...fromProfile, ...fromApi]));
+  }, [gapData, user]);
 
-  const toggleAcquired = (id: string) => {
-    setSkills(
-      skills.map((s) =>
-        s.id === id ? { ...s, status: s.status === 'acquired' ? 'missing' : 'acquired' } : s
-      )
-    );
+  const missingSkills = useMemo(() => gapData?.missingSkills || [], [gapData]);
+
+  const requiredSkills = useMemo(() => {
+    const set = new Set([
+      ...currentSkills,
+      ...missingSkills.map((m) => m.skill),
+    ]);
+    return Array.from(set);
+  }, [currentSkills, missingSkills]);
+
+  const coveragePercent = useMemo(() => {
+    if (typeof gapData?.coveragePercent === 'number') return gapData.coveragePercent;
+    if (requiredSkills.length === 0) return 0;
+    return Math.round((currentSkills.length / requiredSkills.length) * 100);
+  }, [gapData, currentSkills.length, requiredSkills.length]);
+
+  const handleAddSkill = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = newSkill.trim();
+    if (!clean) return;
+    const next = Array.from(new Set([...currentSkills, clean]));
+    await updateProfile.mutateAsync({ skills: next });
+    setNewSkill('');
   };
 
-  const handleAddSkill = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newSkillName.trim()) return;
-
-    const newSkill: SkillItem = {
-      id: `skill-${Date.now()}`,
-      name: newSkillName.trim(),
-      status: 'missing',
-      priority: newPriority,
-      matchesImpact: 'Target Skill Added',
-    };
-
-    setSkills([...skills, newSkill]);
-    setNewSkillName('');
+  const handleAcquireMissing = async (skillName: string) => {
+    const next = Array.from(new Set([...currentSkills, skillName]));
+    await updateProfile.mutateAsync({ skills: next });
+    setCompletedRoadmap((prev) => ({ ...prev, [skillName]: true }));
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-      <div>
-        <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.02em' }}>
-          Interactive Skill Gap & Learning Roadmap
-        </h1>
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '0.2rem' }}>
-          Target role benchmark analysis. Marking skills as acquired recalculates your job fit scores dynamically.
-        </p>
+    <PageTransition className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
+        <div>
+          <p className="font-mono text-xs uppercase tracking-widest text-[var(--primary)]">
+            Competency Matrix
+          </p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[var(--text-main)]">
+            Skill Development
+          </h1>
+          <p className="mt-1 text-sm text-[var(--text-muted)]">
+            Compare your current skill set against target roles and close high-impact gaps.
+          </p>
+        </div>
+
+        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-right">
+          <div className="text-[11px] text-[var(--text-muted)]">Role Coverage</div>
+          <div className="font-mono text-lg font-semibold text-[var(--primary)]">
+            {coveragePercent}%
+          </div>
+        </div>
       </div>
 
-      {/* Add Skill Form */}
-      <form
-        onSubmit={handleAddSkill}
-        className="card-surface"
-        style={{
-          padding: '1.25rem 1.5rem',
-          display: 'flex',
-          gap: '0.75rem',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-        }}
-      >
+      {/* Add Skill to Profile */}
+      <form onSubmit={handleAddSkill} className="card-surface flex flex-wrap gap-3 p-4">
         <input
           type="text"
-          required
-          placeholder="Enter a skill (e.g. Next.js, Python, Kubernetes, System Design)..."
-          value={newSkillName}
-          onChange={(e) => setNewSkillName(e.target.value)}
-          style={{
-            flex: 1,
-            minWidth: '240px',
-            padding: '0.65rem 0.85rem',
-            borderRadius: 'var(--radius-md)',
-            border: '1px solid var(--border-subtle)',
-            backgroundColor: 'var(--bg-app)',
-            color: 'var(--text-main)',
-            fontSize: '0.88rem',
-            outline: 'none',
-          }}
+          value={newSkill}
+          onChange={(e) => setNewSkill(e.target.value)}
+          placeholder="Add a skill to your profile (e.g. TypeScript, Docker, System Design)..."
+          className="min-w-[220px] flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] px-3.5 py-2 text-sm text-[var(--text-main)] outline-none placeholder:text-[var(--text-subtle)] focus:border-[var(--primary)]"
         />
-        <select
-          value={newPriority}
-          onChange={(e) => setNewPriority(e.target.value)}
-          style={{
-            padding: '0.65rem',
-            borderRadius: 'var(--radius-md)',
-            border: '1px solid var(--border-subtle)',
-            backgroundColor: 'var(--bg-app)',
-            color: 'var(--text-main)',
-            fontSize: '0.88rem',
-            outline: 'none',
-          }}
-        >
-          <option value="High">High Priority</option>
-          <option value="Medium">Medium Priority</option>
-          <option value="Core">Core Fundamental</option>
-        </select>
         <button
           type="submit"
-          style={{
-            padding: '0.65rem 1.15rem',
-            backgroundColor: 'var(--primary)',
-            color: 'var(--primary-fg)',
-            border: 'none',
-            borderRadius: 'var(--radius-md)',
-            fontWeight: 600,
-            fontSize: '0.86rem',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.4rem',
-          }}
+          disabled={updateProfile.isPending}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-[var(--primary-fg)] transition-colors hover:bg-[var(--primary-hover)] disabled:opacity-60"
         >
-          <Plus size={16} />
-          <span>Add Skill</span>
+          <Plus size={14} />
+          <span>{updateProfile.isPending ? 'Saving...' : 'Add Skill'}</span>
         </button>
       </form>
 
-      {/* Skills List or Clean Empty State */}
-      {skills.length === 0 ? (
-        <div
-          className="card-surface"
-          style={{
-            padding: '3rem 2rem',
-            textAlign: 'center',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '1rem',
-            borderRadius: 'var(--radius-lg)',
-            border: '2px dashed var(--border-subtle)',
-          }}
-        >
-          <div
-            style={{
-              width: '56px',
-              height: '56px',
-              borderRadius: 'var(--radius-full)',
-              backgroundColor: 'var(--primary-light)',
-              color: 'var(--primary)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <TrendingUp size={28} />
-          </div>
-          <div>
-            <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-main)' }}>
-              No skills tracked in your roadmap yet
-            </h2>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', maxWidth: '420px', marginTop: '0.25rem' }}>
-              Your skill gap roadmap is clean. Use the form above to add the technologies, frameworks, and competencies you plan to master.
-            </p>
-          </div>
+      {isLoading ? (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <SkeletonBlock className="h-56" />
+          <SkeletonBlock className="h-56" />
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          {skills.map((item) => {
-            const isAcquired = item.status === 'acquired';
-            return (
-              <div
-                key={item.id}
-                className="card-surface"
-                style={{
-                  padding: '1.25rem 1.5rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '1rem',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                  <input
-                    type="checkbox"
-                    checked={isAcquired}
-                    onChange={() => toggleAcquired(item.id)}
-                    style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: 'var(--primary)' }}
-                  />
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                      <span
-                        style={{
-                          fontSize: '0.95rem',
-                          fontWeight: 700,
-                          color: isAcquired ? 'var(--text-muted)' : 'var(--text-main)',
-                          textDecoration: isAcquired ? 'line-through' : 'none',
-                        }}
-                      >
-                        {item.name}
-                      </span>
-                      <span
-                        style={{
-                          padding: '1px 7px',
-                          backgroundColor: isAcquired ? 'var(--success-light)' : 'var(--warning-light)',
-                          color: isAcquired ? 'var(--success)' : 'var(--warning)',
-                          borderRadius: 'var(--radius-full)',
-                          fontSize: '0.72rem',
-                          fontWeight: 700,
-                        }}
-                      >
-                        {item.priority}
-                      </span>
-                    </div>
-                    <div style={{ fontSize: '0.78rem', color: isAcquired ? 'var(--success)' : 'var(--primary)', fontWeight: 600, marginTop: '2px' }}>
-                      {isAcquired ? '✓ Marked as Acquired' : item.matchesImpact}
-                    </div>
-                  </div>
+        <>
+          {/* Current vs Required Visual Comparison */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div className="card-surface p-6">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 size={16} className="text-[var(--success)]" />
+                  <h2 className="text-base font-semibold text-[var(--text-main)]">
+                    Current Skills ({currentSkills.length})
+                  </h2>
                 </div>
+              </div>
 
-                {item.resource && !isAcquired && (
-                  <button
-                    style={{
-                      padding: '0.45rem 0.85rem',
-                      borderRadius: 'var(--radius-md)',
-                      border: '1px solid var(--border-subtle)',
-                      backgroundColor: 'var(--bg-app)',
-                      fontSize: '0.8rem',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.4rem',
-                    }}
-                  >
-                    <BookOpen size={14} />
-                    <span>Start Course</span>
-                    <ExternalLink size={12} />
-                  </button>
+              {currentSkills.length > 0 ? (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {currentSkills.map((skill) => (
+                    <span
+                      key={skill}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-[var(--success)]/35 bg-[var(--success-light)] px-2.5 py-1 text-xs font-medium text-[var(--success)]"
+                    >
+                      <CheckCircle2 size={12} />
+                      {skill}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-4 text-xs text-[var(--text-muted)]">
+                  No skills saved yet. Add skills above or upload your resume to auto-populate.
+                </p>
+              )}
+            </div>
+
+            <div className="card-surface p-6">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Target size={16} className="text-[var(--primary)]" />
+                  <h2 className="text-base font-semibold text-[var(--text-main)]">
+                    Required by Target Roles ({requiredSkills.length})
+                  </h2>
+                </div>
+              </div>
+
+              <div className="mt-4 space-y-2.5">
+                <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+                  <span>Skill Match Progress</span>
+                  <span className="font-mono font-semibold text-[var(--text-main)]">
+                    {currentSkills.length} / {requiredSkills.length}
+                  </span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-[var(--border-subtle)]">
+                  <div
+                    className="h-full rounded-full bg-[var(--primary)] transition-all duration-500"
+                    style={{ width: `${Math.min(100, coveragePercent)}%` }}
+                  />
+                </div>
+              </div>
+
+              <div className="mt-4 flex flex-wrap gap-2">
+                {missingSkills.length > 0 ? (
+                  missingSkills.map((m) => (
+                    <span
+                      key={m.skill}
+                      className="rounded-md border border-[var(--warning)]/35 bg-[var(--warning-light)] px-2.5 py-1 text-xs font-medium text-[var(--warning)]"
+                    >
+                      Missing: {m.skill}
+                    </span>
+                  ))
+                ) : (
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Set target roles in Profile or apply to jobs to benchmark missing skills.
+                  </p>
                 )}
               </div>
-            );
-          })}
-        </div>
+            </div>
+          </div>
+
+          {/* Suggested Learning Roadmap */}
+          <div className="card-surface p-6">
+            <div className="flex items-center gap-2">
+              <TrendingUp size={16} className="text-[var(--primary)]" />
+              <h2 className="text-base font-semibold text-[var(--text-main)]">
+                Suggested Learning Roadmap
+              </h2>
+            </div>
+
+            {missingSkills.length > 0 ? (
+              <div className="mt-4 divide-y divide-[var(--border-subtle)]">
+                {missingSkills.map((gap) => {
+                  const done = completedRoadmap[gap.skill];
+                  return (
+                    <div
+                      key={gap.skill}
+                      className="flex flex-col justify-between gap-3 py-4 first:pt-2 last:pb-0 sm:flex-row sm:items-center"
+                    >
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-semibold text-[var(--text-main)]">
+                            {gap.skill}
+                          </span>
+                          {gap.priority && (
+                            <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-app)] px-2 py-0.5 text-[10px] font-medium uppercase text-[var(--text-muted)]">
+                              {gap.priority}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+                          <BookOpen size={12} />
+                          <span>
+                            {gap.resources?.[0]?.title ||
+                              gap.impact ||
+                              'Recommended for your target job matches'}
+                          </span>
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={done || updateProfile.isPending}
+                        onClick={() => handleAcquireMissing(gap.skill)}
+                        className="shrink-0 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-app)] px-3 py-1.5 text-xs font-medium text-[var(--text-main)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)] disabled:opacity-60"
+                      >
+                        {done ? 'Added to Profile' : 'Mark Acquired'}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="mt-3 text-xs text-[var(--text-muted)]">
+                No pending skill gaps detected right now. Add target roles in your Profile to
+                generate personalized recommendations.
+              </p>
+            )}
+          </div>
+        </>
       )}
-    </div>
+    </PageTransition>
   );
 };

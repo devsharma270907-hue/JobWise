@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -16,7 +17,7 @@ function getBackendPort(): number {
         return port;
       }
     }
-  } catch (err) {
+  } catch {
     console.warn('[JobWise Vite] Could not read backend/.env; using default fallback 5001');
   }
   return 5001;
@@ -26,8 +27,9 @@ const backendPort = getBackendPort();
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   server: {
+    host: true,
     port: 5173,
     proxy: {
       '/api': {

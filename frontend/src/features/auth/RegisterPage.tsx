@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { useAuth } from '../../auth/AuthProvider';
 import {
   ArrowRight,
@@ -37,7 +38,7 @@ export const RegisterPage: React.FC = () => {
     setError(null);
 
     if (password && !isPasswordValid) {
-      setError('Please ensure your password meets all 3 criteria below.');
+      setError('Please ensure your password meets all 3 requirements below.');
       return;
     }
 
@@ -60,253 +61,173 @@ export const RegisterPage: React.FC = () => {
     }
   };
 
-  const roleOptions = [
-    { id: 'student', label: 'Student', desc: 'Internships & Entry level', icon: GraduationCap },
-    { id: 'switcher', label: 'Career Switcher', desc: '1-5 yrs pivoting roles', icon: Briefcase },
-    { id: 'freelancer', label: 'Freelancer', desc: 'Gigs & Client contracts', icon: Zap },
+  const roles: Array<{ id: 'student' | 'switcher' | 'freelancer'; label: string; icon: React.ReactNode }> = [
+    { id: 'student', label: 'Student', icon: <GraduationCap size={14} /> },
+    { id: 'switcher', label: 'Switcher', icon: <Briefcase size={14} /> },
+    { id: 'freelancer', label: 'Freelancer', icon: <Zap size={14} /> },
   ];
 
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: 'var(--bg-app)',
-        padding: '1.5rem',
-      }}
-    >
-      <div
-        className="card-surface"
-        style={{
-          width: '100%',
-          maxWidth: '480px',
-          padding: '2.5rem 2rem',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-        }}
+    <div className="flex min-h-screen flex-col justify-center bg-[var(--bg-app)] px-4 py-12 text-[var(--text-main)]">
+      <div className="mx-auto mb-8 flex items-center gap-2.5">
+        <Link to="/" className="flex items-center gap-2.5 text-[var(--text-main)] no-underline">
+          <img src="/jobwise-logo.png" alt="JobWise" className="h-7 w-7 rounded object-contain" />
+          <span className="text-base font-semibold tracking-tight">JobWise</span>
+        </Link>
+      </div>
+
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+        className="mx-auto w-full max-w-[430px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-card)] p-7"
       >
-        {/* Branding */}
-        <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
-          <img
-            src="/jobwise-logo.png"
-            alt="JobWise"
-            style={{ width: '74px', height: '74px', objectFit: 'contain', marginBottom: '0.5rem' }}
-          />
-          <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.02em' }}>
-            Create your JobWise Account
+        <div className="mb-6">
+          <h1 className="text-xl font-semibold tracking-tight text-[var(--text-main)]">
+            Create your workspace
           </h1>
-          <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
-            Start your AI-powered career journey today
+          <p className="mt-1 text-sm text-[var(--text-muted)]">
+            Start with a fresh account and browse open roles right away.
           </p>
         </div>
 
         {error && (
-          <div
-            style={{
-              width: '100%',
-              padding: '0.75rem 1rem',
-              backgroundColor: 'var(--danger-light)',
-              border: '1px solid var(--danger)',
-              borderRadius: 'var(--radius-md)',
-              color: 'var(--danger)',
-              fontSize: '0.85rem',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              marginBottom: '1.25rem',
-            }}
-          >
-            <AlertCircle size={16} style={{ flexShrink: 0 }} />
+          <div className="mb-5 flex items-start gap-2 rounded-lg border border-[var(--danger)]/40 bg-[var(--danger-light)] px-3.5 py-2.5 text-xs text-[var(--danger)]">
+            <AlertCircle size={15} className="mt-0.5 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-              Full Name
+            <label className="mb-1.5 block text-xs font-medium text-[var(--text-main)]">
+              Full name
             </label>
-            <div style={{ position: 'relative' }}>
-              <User size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-subtle)' }} />
+            <div className="relative">
+              <User
+                size={15}
+                className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[var(--text-subtle)]"
+              />
               <input
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Alex Morgan"
-                style={{
-                  width: '100%',
-                  padding: '0.65rem 0.75rem 0.65rem 2.4rem',
-                  borderRadius: 'var(--radius-md)',
-                  border: '1px solid var(--border-subtle)',
-                  backgroundColor: 'var(--bg-surface)',
-                  color: 'var(--text-main)',
-                  fontSize: '0.9rem',
-                  outline: 'none',
-                }}
+                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-2.5 pr-3 pl-9 text-sm text-[var(--text-main)] outline-none transition-colors placeholder:text-[var(--text-subtle)] focus:border-[var(--primary)]"
               />
             </div>
           </div>
 
           <div>
-            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-              Email Address
+            <label className="mb-1.5 block text-xs font-medium text-[var(--text-main)]">
+              Email address
             </label>
-            <div style={{ position: 'relative' }}>
-              <Mail size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-subtle)' }} />
+            <div className="relative">
+              <Mail
+                size={15}
+                className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[var(--text-subtle)]"
+              />
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="alex@example.com"
-                style={{
-                  width: '100%',
-                  padding: '0.65rem 0.75rem 0.65rem 2.4rem',
-                  borderRadius: 'var(--radius-md)',
-                  border: '1px solid var(--border-subtle)',
-                  backgroundColor: 'var(--bg-surface)',
-                  color: 'var(--text-main)',
-                  fontSize: '0.9rem',
-                  outline: 'none',
-                }}
+                placeholder="name@domain.com"
+                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-2.5 pr-3 pl-9 text-sm text-[var(--text-main)] outline-none transition-colors placeholder:text-[var(--text-subtle)] focus:border-[var(--primary)]"
               />
             </div>
           </div>
 
           <div>
-            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-              Password
+            <label className="mb-1.5 block text-xs font-medium text-[var(--text-main)]">
+              Career track
             </label>
-            <div style={{ position: 'relative' }}>
-              <Lock size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-subtle)' }} />
-              <input
-                type={showPassword ? 'text' : 'password'}
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter a strong password"
-                style={{
-                  width: '100%',
-                  padding: '0.65rem 2.5rem 0.65rem 2.4rem',
-                  borderRadius: 'var(--radius-md)',
-                  border: `1px solid ${password.length > 0 && !isPasswordValid ? 'var(--warning)' : 'var(--border-subtle)'}`,
-                  backgroundColor: 'var(--bg-surface)',
-                  color: 'var(--text-main)',
-                  fontSize: '0.9rem',
-                  outline: 'none',
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                style={{
-                  position: 'absolute',
-                  right: '10px',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--text-subtle)',
-                  cursor: 'pointer',
-                  padding: '4px',
-                  display: 'flex',
-                  alignItems: 'center',
-                }}
-                title={showPassword ? 'Hide password' : 'Show password'}
-              >
-                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
-            </div>
-
-            {/* Password Requirements Checklist */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', marginTop: '0.5rem', padding: '0.5rem 0.75rem', backgroundColor: 'var(--bg-app)', borderRadius: 'var(--radius-sm)' }}>
-              {[
-                { met: hasMinLength, label: 'At least 8 characters' },
-                { met: hasUppercase, label: 'At least 1 uppercase letter (A-Z)' },
-                { met: hasNumber, label: 'At least 1 number (0-9)' },
-              ].map((rule, idx) => (
-                <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.75rem', color: rule.met ? 'var(--success)' : (password.length > 0 ? 'var(--text-muted)' : 'var(--text-subtle)') }}>
-                  {rule.met ? <CheckCircle2 size={13} style={{ color: 'var(--success)', flexShrink: 0 }} /> : <CircleDot size={13} style={{ color: 'var(--text-subtle)', flexShrink: 0 }} />}
-                  <span style={{ fontWeight: rule.met ? 600 : 400 }}>{rule.label}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Persona / Role Selector */}
-          <div>
-            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.45rem' }}>
-              Primary Career Focus
-            </label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem' }}>
-              {roleOptions.map((opt) => {
-                const Icon = opt.icon;
-                const isSelected = role === opt.id;
+            <div className="grid grid-cols-3 gap-2">
+              {roles.map((r) => {
+                const active = role === r.id;
                 return (
                   <button
-                    key={opt.id}
+                    key={r.id}
                     type="button"
-                    onClick={() => setRole(opt.id as any)}
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      textAlign: 'center',
-                      padding: '0.65rem 0.4rem',
-                      borderRadius: 'var(--radius-md)',
-                      border: isSelected ? '2px solid var(--primary)' : '1px solid var(--border-subtle)',
-                      backgroundColor: isSelected ? 'var(--primary-light)' : 'var(--bg-surface)',
-                      cursor: 'pointer',
-                      transition: 'all var(--transition-fast)',
-                    }}
+                    onClick={() => setRole(r.id)}
+                    className={`flex items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-xs font-medium transition-colors ${
+                      active
+                        ? 'border-[var(--primary)] bg-[var(--primary-light)] text-[var(--primary)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-main)]'
+                    }`}
                   >
-                    <Icon size={18} style={{ color: isSelected ? 'var(--primary)' : 'var(--text-muted)', marginBottom: '4px' }} />
-                    <span style={{ fontSize: '0.78rem', fontWeight: 600, color: isSelected ? 'var(--primary)' : 'var(--text-main)' }}>
-                      {opt.label}
-                    </span>
+                    {r.icon}
+                    <span>{r.label}</span>
                   </button>
                 );
               })}
             </div>
           </div>
 
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-[var(--text-main)]">
+              Password
+            </label>
+            <div className="relative">
+              <Lock
+                size={15}
+                className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[var(--text-subtle)]"
+              />
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Min 8 chars, 1 uppercase & 1 number"
+                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-2.5 pr-10 pl-9 text-sm text-[var(--text-main)] outline-none transition-colors placeholder:text-[var(--text-subtle)] focus:border-[var(--primary)]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute top-1/2 right-3 -translate-y-1/2 text-[var(--text-subtle)] hover:text-[var(--text-main)]"
+              >
+                {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+              </button>
+            </div>
+
+            <div className="mt-2.5 flex flex-wrap gap-3 text-[11px]">
+              {[
+                { ok: hasMinLength, label: '8+ chars' },
+                { ok: hasUppercase, label: '1 uppercase' },
+                { ok: hasNumber, label: '1 number' },
+              ].map((req) => (
+                <span
+                  key={req.label}
+                  className={`inline-flex items-center gap-1 ${
+                    req.ok ? 'text-[var(--success)]' : 'text-[var(--text-subtle)]'
+                  }`}
+                >
+                  {req.ok ? <CheckCircle2 size={12} /> : <CircleDot size={12} />}
+                  {req.label}
+                </span>
+              ))}
+            </div>
+          </div>
+
           <button
             type="submit"
             disabled={loading}
-            style={{
-              marginTop: '0.5rem',
-              width: '100%',
-              padding: '0.75rem',
-              backgroundColor: 'var(--primary)',
-              color: 'var(--primary-fg)',
-              border: 'none',
-              borderRadius: 'var(--radius-md)',
-              fontWeight: 600,
-              fontSize: '0.92rem',
-              cursor: loading ? 'not-allowed' : 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.5rem',
-              boxShadow: '0 2px 10px -2px var(--primary-glow)',
-            }}
+            className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--primary)] px-4 py-2.5 text-sm font-semibold text-[var(--primary-fg)] transition-colors hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <span>{loading ? 'Creating Account...' : 'Get Started'}</span>
-            {!loading && <ArrowRight size={16} />}
+            <span>{loading ? 'Creating account...' : 'Create Account'}</span>
+            {!loading && <ArrowRight size={15} />}
           </button>
         </form>
 
-        <div style={{ marginTop: '1.25rem', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+        <div className="mt-6 border-t border-[var(--border-subtle)] pt-4 text-center text-xs text-[var(--text-muted)]">
           Already have an account?{' '}
-          <Link to="/login" style={{ fontWeight: 600, color: 'var(--primary)' }}>
+          <Link to="/login" className="font-semibold text-[var(--primary)] hover:underline">
             Sign in
           </Link>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 };

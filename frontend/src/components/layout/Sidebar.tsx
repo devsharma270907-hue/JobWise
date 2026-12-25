@@ -1,300 +1,214 @@
 import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
-  LayoutDashboard,
-  Briefcase,
+  LayoutGrid,
+  Search,
   Kanban,
   FileText,
-  Mic,
   TrendingUp,
-  Sparkles,
+  MessageSquare,
+  UserCircle,
   Settings,
   LogOut,
   ChevronLeft,
   ChevronRight,
   Zap,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../../auth/AuthProvider';
 
-export const Sidebar: React.FC = () => {
+interface SidebarProps {
+  mobileOpen?: boolean;
+  onCloseMobile?: () => void;
+}
+
+const NAV_ITEMS = [
+  { to: '/dashboard', label: 'Overview', icon: LayoutGrid },
+  { to: '/jobs', label: 'Find Jobs', icon: Search },
+  { to: '/applications', label: 'My Applications', icon: Kanban },
+  { to: '/resume', label: 'Resume Analysis', icon: FileText },
+  { to: '/skill-gaps', label: 'Skill Development', icon: TrendingUp },
+  { to: '/interview-prep', label: 'Mock Interviews', icon: MessageSquare },
+  { to: '/profile', label: 'Profile', icon: UserCircle },
+  { to: '/settings', label: 'Settings', icon: Settings },
+];
+
+export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onCloseMobile }) => {
   const [collapsed, setCollapsed] = useState(false);
   const { user, logout } = useAuth();
-
-  const navItems = [
-    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { to: '/jobs', label: 'Job Matches', icon: Briefcase },
-    { to: '/applications', label: 'Application CRM', icon: Kanban },
-    { to: '/resume', label: 'Resume & ATS', icon: FileText },
-    { to: '/interview-prep', label: 'Mock Interview Studio', icon: Mic },
-    { to: '/skill-gaps', label: 'Skill Roadmap', icon: TrendingUp },
-    { to: '/freelance', label: 'Freelance Gigs', icon: Sparkles },
-    { to: '/settings', label: 'Settings & Theme', icon: Settings },
-  ];
 
   const tokensUsed = user?.aiUsage?.monthlyTokensUsed || 0;
   const tokensBudget = user?.aiUsage?.monthlyBudget || 200000;
   const tokenPercent = Math.min(100, Math.round((tokensUsed / tokensBudget) * 100));
 
-  return (
-    <aside
-      style={{
-        width: collapsed ? '80px' : '260px',
-        backgroundColor: 'var(--bg-surface)',
-        borderRight: '1px solid var(--border-subtle)',
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100vh',
-        position: 'sticky',
-        top: 0,
-        transition: 'width var(--transition-normal)',
-        zIndex: 40,
-      }}
-    >
-      {/* Brand Header with JobWise Logo */}
-      <div
-        style={{
-          padding: '1.25rem 1rem',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: collapsed ? 'center' : 'space-between',
-          borderBottom: '1px solid var(--border-subtle)',
-        }}
-      >
-        <NavLink
-          to="/dashboard"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.75rem',
-            textDecoration: 'none',
-            overflow: 'hidden',
-          }}
+  const renderSidebarBody = (isMobile: boolean) => {
+    const isCollapsed = !isMobile && collapsed;
+    return (
+      <div className="flex h-full flex-col bg-[var(--bg-surface)] text-[var(--text-main)]">
+        {/* Brand Header */}
+        <div
+          className={`flex h-16 items-center border-b border-[var(--border-subtle)] px-4 ${
+            isCollapsed ? 'justify-center' : 'justify-between'
+          }`}
         >
-          <img
-            src="/jobwise-logo.png"
-            alt="JobWise"
-            style={{
-              width: '42px',
-              height: '42px',
-              objectFit: 'contain',
-              borderRadius: 'var(--radius-sm)',
-              flexShrink: 0,
-            }}
-          />
-          {!collapsed && (
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <span
-                style={{
-                  fontSize: '1.15rem',
-                  fontWeight: 800,
-                  color: 'var(--text-main)',
-                  letterSpacing: '-0.02em',
-                  lineHeight: 1.1,
-                }}
+          <NavLink
+            to="/dashboard"
+            onClick={onCloseMobile}
+            className="flex items-center gap-2.5 overflow-hidden text-[var(--text-main)] no-underline"
+          >
+            <img
+              src="/jobwise-logo.png"
+              alt="JobWise"
+              className="h-7 w-7 shrink-0 rounded-md object-contain"
+            />
+            {!isCollapsed && (
+              <span className="text-[15px] font-semibold tracking-tight">JobWise</span>
+            )}
+          </NavLink>
+
+          {isMobile ? (
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              aria-label="Close navigation"
+              className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-main)]"
+            >
+              <X size={16} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setCollapsed(!collapsed)}
+              title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              className="rounded-md p-1 text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-main)]"
+            >
+              {collapsed ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
+            </button>
+          )}
+        </div>
+
+        {/* Navigation Links */}
+        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                onClick={onCloseMobile}
+                title={isCollapsed ? item.label : undefined}
+                className={({ isActive }) =>
+                  `group flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13.5px] font-medium transition-colors ${
+                    isCollapsed ? 'justify-center' : ''
+                  } ${
+                    isActive
+                      ? 'bg-[var(--bg-surface-card)] text-[var(--text-main)] ring-1 ring-[var(--border-subtle)]'
+                      : 'text-[var(--text-muted)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-main)]'
+                  }`
+                }
               >
-                JobWise
+                {({ isActive }) => (
+                  <>
+                    <Icon
+                      size={16}
+                      className={`shrink-0 transition-colors ${
+                        isActive
+                          ? 'text-[var(--primary)]'
+                          : 'text-[var(--text-subtle)] group-hover:text-[var(--text-main)]'
+                      }`}
+                    />
+                    {!isCollapsed && <span>{item.label}</span>}
+                  </>
+                )}
+              </NavLink>
+            );
+          })}
+        </nav>
+
+        {/* AI Monthly Quota */}
+        {!isCollapsed && (
+          <div className="mx-3 mb-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] p-3">
+            <div className="mb-1.5 flex items-center justify-between text-[11px]">
+              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-muted)]">
+                <Zap size={12} className="text-[var(--primary)]" />
+                AI Quota
               </span>
-              <span
-                style={{
-                  fontSize: '0.62rem',
-                  fontWeight: 600,
-                  color: 'var(--primary)',
-                  letterSpacing: '0.04em',
-                  textTransform: 'uppercase',
-                }}
-              >
-                AI Career Companion
+              <span className="font-mono font-semibold text-[var(--text-main)]">
+                {tokenPercent}%
               </span>
             </div>
-          )}
-        </NavLink>
-        <button
-          onClick={() => setCollapsed(!collapsed)}
-          style={{
-            background: 'none',
-            border: 'none',
-            color: 'var(--text-muted)',
-            cursor: 'pointer',
-            padding: '4px',
-            borderRadius: 'var(--radius-sm)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        >
-          {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-        </button>
-      </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-[var(--border-subtle)]">
+              <div
+                className="h-full rounded-full transition-all duration-300"
+                style={{
+                  width: `${tokenPercent}%`,
+                  backgroundColor: tokenPercent > 85 ? 'var(--danger)' : 'var(--primary)',
+                }}
+              />
+            </div>
+          </div>
+        )}
 
-      {/* Navigation Links */}
-      <nav
-        style={{
-          flex: 1,
-          overflowY: 'auto',
-          padding: '1rem 0.75rem',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '0.35rem',
-        }}
-      >
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              style={({ isActive }) => ({
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.75rem',
-                padding: '0.65rem 0.75rem',
-                borderRadius: 'var(--radius-md)',
-                textDecoration: 'none',
-                fontSize: '0.88rem',
-                fontWeight: isActive ? 600 : 500,
-                color: isActive ? 'var(--primary)' : 'var(--text-muted)',
-                backgroundColor: isActive ? 'var(--primary-light)' : 'transparent',
-                transition: 'all var(--transition-fast)',
-                justifyContent: collapsed ? 'center' : 'flex-start',
-              })}
-              title={collapsed ? item.label : undefined}
-            >
-              <Icon size={19} style={{ flexShrink: 0 }} />
-              {!collapsed && <span>{item.label}</span>}
-            </NavLink>
-          );
-        })}
-      </nav>
-
-      {/* AI Token Budget Indicator */}
-      {!collapsed && (
+        {/* User Footer */}
         <div
-          style={{
-            margin: '0 0.75rem 0.75rem 0.75rem',
-            padding: '0.75rem',
-            backgroundColor: 'var(--bg-app)',
-            borderRadius: 'var(--radius-md)',
-            border: '1px solid var(--border-subtle)',
-          }}
+          className={`flex items-center gap-2 border-t border-[var(--border-subtle)] px-3 py-3 ${
+            isCollapsed ? 'justify-center' : 'justify-between'
+          }`}
         >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginBottom: '0.35rem',
-            }}
-          >
-            <span
-              style={{
-                fontSize: '0.72rem',
-                fontWeight: 600,
-                color: 'var(--text-muted)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px',
-              }}
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--primary)]/30 bg-[var(--primary-light)] text-xs font-semibold text-[var(--primary)]">
+              {user?.name ? user.name[0]?.toUpperCase() : 'U'}
+            </div>
+            {!isCollapsed && (
+              <div className="min-w-0">
+                <div className="truncate text-xs font-semibold text-[var(--text-main)]">
+                  {user?.name || 'User'}
+                </div>
+                <div className="truncate text-[11px] capitalize text-[var(--text-muted)]">
+                  {user?.role || 'Member'}
+                </div>
+              </div>
+            )}
+          </div>
+          {!isCollapsed && (
+            <button
+              type="button"
+              onClick={logout}
+              title="Sign out"
+              className="rounded-md p-1.5 text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-main)]"
             >
-              <Zap size={13} style={{ color: 'var(--primary)' }} /> AI Monthly Quota
-            </span>
-            <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-main)' }}>
-              {tokenPercent}%
-            </span>
-          </div>
+              <LogOut size={15} />
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <>
+      {/* Desktop Sticky Sidebar */}
+      <aside
+        className={`sticky top-0 hidden h-screen shrink-0 border-r border-[var(--border-subtle)] transition-[width] duration-200 md:block ${
+          collapsed ? 'w-[72px]' : 'w-[244px]'
+        }`}
+      >
+        {renderSidebarBody(false)}
+      </aside>
+
+      {/* Mobile Drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 flex md:hidden">
           <div
-            style={{
-              height: '5px',
-              backgroundColor: 'var(--border-subtle)',
-              borderRadius: 'var(--radius-full)',
-              overflow: 'hidden',
-            }}
-          >
-            <div
-              style={{
-                height: '100%',
-                width: `${tokenPercent}%`,
-                backgroundColor: tokenPercent > 85 ? 'var(--danger)' : 'var(--primary)',
-                transition: 'width var(--transition-normal)',
-              }}
-            />
-          </div>
+            className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+            onClick={onCloseMobile}
+            aria-hidden="true"
+          />
+          <aside className="relative z-10 h-full w-[260px] border-r border-[var(--border-subtle)]">
+            {renderSidebarBody(true)}
+          </aside>
         </div>
       )}
-
-      {/* User Profile & Logout */}
-      <div
-        style={{
-          padding: '0.85rem 0.75rem',
-          borderTop: '1px solid var(--border-subtle)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: collapsed ? 'center' : 'space-between',
-          gap: '0.5rem',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', overflow: 'hidden' }}>
-          <div
-            style={{
-              width: '34px',
-              height: '34px',
-              borderRadius: 'var(--radius-full)',
-              backgroundColor: 'var(--primary)',
-              color: 'var(--primary-fg)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontWeight: 700,
-              fontSize: '0.85rem',
-              flexShrink: 0,
-            }}
-          >
-            {user?.name ? user.name[0].toUpperCase() : 'U'}
-          </div>
-          {!collapsed && (
-            <div style={{ overflow: 'hidden' }}>
-              <div
-                style={{
-                  fontSize: '0.85rem',
-                  fontWeight: 600,
-                  color: 'var(--text-main)',
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                }}
-              >
-                {user?.name || 'User'}
-              </div>
-              <div
-                style={{
-                  fontSize: '0.7rem',
-                  color: 'var(--text-muted)',
-                  textTransform: 'capitalize',
-                }}
-              >
-                {user?.role || 'Job Seeker'}
-              </div>
-            </div>
-          )}
-        </div>
-        <button
-          onClick={logout}
-          style={{
-            background: 'none',
-            border: 'none',
-            color: 'var(--text-muted)',
-            cursor: 'pointer',
-            padding: '6px',
-            borderRadius: 'var(--radius-sm)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-          title="Sign out"
-        >
-          <LogOut size={16} />
-        </button>
-      </div>
-    </aside>
+    </>
   );
 };

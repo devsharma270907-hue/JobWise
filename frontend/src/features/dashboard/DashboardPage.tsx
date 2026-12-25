@@ -1,550 +1,377 @@
 import React from 'react';
-import { useAuth } from '../../auth/AuthProvider';
 import { useNavigate } from 'react-router-dom';
 import {
-  Sparkles,
-  Clock,
   ArrowRight,
-  Building2,
-  MapPin,
-  ChevronRight,
-  Flame,
-  FileText,
   Briefcase,
-  Plus,
+  CalendarCheck2,
+  CheckCircle2,
+  FileText,
+  Sparkles,
+  TrendingUp,
+  UserCheck,
 } from 'lucide-react';
+import { useAuth } from '../../auth/AuthProvider';
 import { useApplications } from '../../lib/api/applications';
 import { useJobs } from '../../lib/api/jobs';
 import { useResumes } from '../../lib/api/resumes';
+import {
+  AnimatedNumber,
+  PageTransition,
+  SkeletonBlock,
+} from '../../components/ui/MotionPrimitives';
+import { CompanyAvatar } from '../../components/ui/CompanyAvatar';
 
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { data: appData } = useApplications();
+  const { data: appData, isLoading: appsLoading } = useApplications();
+  const { data: jobsResponse, isLoading: jobsLoading } = useJobs({ limit: 4 });
+  const { data: resumes = [], isLoading: resumesLoading } = useResumes();
 
+  const applications = appData?.data || [];
   const counts = appData?.countsByStatus || {
     saved: 0,
     applied: 0,
     interviewing: 0,
     offer: 0,
     rejected: 0,
+    withdrawn: 0,
   };
-  const applications = appData?.data || [];
-  const totalApps = (counts.saved || 0) + (counts.applied || 0) + (counts.interviewing || 0) + (counts.offer || 0);
 
-  // Dynamic funnel stages from user's live applications
-  const funnelStages = [
-    {
-      label: 'Saved',
-      count: counts.saved || 0,
-      pct: totalApps > 0 ? `${Math.round(((counts.saved || 0) / totalApps) * 100)}%` : '0%',
-      color: 'var(--text-muted)',
-    },
-    {
-      label: 'Applied',
-      count: counts.applied || 0,
-      pct: totalApps > 0 ? `${Math.round(((counts.applied || 0) / totalApps) * 100)}%` : '0%',
-      color: 'var(--info)',
-    },
-    {
-      label: 'Interviewing',
-      count: counts.interviewing || 0,
-      pct: totalApps > 0 ? `${Math.round(((counts.interviewing || 0) / totalApps) * 100)}%` : '0%',
-      color: 'var(--warning)',
-    },
-    {
-      label: 'Offers',
-      count: counts.offer || 0,
-      pct: totalApps > 0 ? `${Math.round(((counts.offer || 0) / totalApps) * 100)}%` : '0%',
-      color: 'var(--success)',
-    },
+  const totalApplications =
+    (counts.saved || 0) +
+    (counts.applied || 0) +
+    (counts.interviewing || 0) +
+    (counts.offer || 0) +
+    (counts.rejected || 0);
+
+  const interviewsScheduled = counts.interviewing || 0;
+  const activeResume = resumes[0];
+  const resumeScore = activeResume?.score?.overall || 0;
+
+  // Calculate realistic profile completion from user & resume fields
+  const profileChecks = [
+    Boolean(user?.name),
+    Boolean(user?.email),
+    (user?.skills?.length || 0) > 0,
+    (user?.targetRoles?.length || 0) > 0,
+    (user?.targetLocations?.length || 0) > 0,
+    resumes.length > 0,
   ];
+  const profileCompletion = Math.round(
+    (profileChecks.filter(Boolean).length / profileChecks.length) * 100
+  );
 
-  // Dynamic follow-up alerts from real applied/interviewing items
-  const followUpAlerts = applications
-    .filter((a) => a.status === 'applied' || a.status === 'interviewing')
-    .slice(0, 3)
-    .map((a) => {
-      const days = Math.max(1, Math.round((Date.now() - new Date(a.updatedAt || a.createdAt).getTime()) / (1000 * 60 * 60 * 24)));
-      return {
-        company: a.company,
-        role: a.jobTitle,
-        days,
-        status: a.status === 'applied' ? `Applied (${days}d ago)` : `Interviewing (${days}d in stage)`,
-        action: a.status === 'applied' ? 'Send Follow-up Note' : 'Review Interview Notes',
-      };
-    });
-
-  const isDemoUser = user?.email === 'demo@jobwise.ai';
-
-  const { data: jobsResponse } = useJobs({ limit: 3 });
-  const { data: resumes = [] } = useResumes();
-  const hasUploadedResume = resumes.length > 0;
-
-  const dynamicMatches = (jobsResponse?.data || []).slice(0, 3).map((item) => ({
-    id: item.job._id,
-    title: item.job.title,
-    company: item.job.company,
-    location: item.job.location,
-    comp: item.job.salaryRange || 'Competitive',
-    matchScore: item.match?.fitScore ?? (hasUploadedResume ? 75 : 85),
-    rationale:
-      item.match?.rationale ||
-      `Matches key skills: ${item.job.skills.slice(0, 3).join(', ')}.`,
-  }));
-
-  const demoMatches = [
-    {
-      id: 'job-1',
-      title: 'Software Engineer, Early Career',
-      company: 'Datadog',
-      location: 'New York / Remote',
-      comp: '$120,000 - $145,000',
-      matchScore: 92,
-      rationale: 'Strong React & Node match; aligns with your target full-stack focus.',
-    },
-    {
-      id: 'job-2',
-      title: 'Full Stack Developer',
-      company: 'Vercel',
-      location: 'Remote',
-      comp: '$130,000 - $160,000',
-      matchScore: 88,
-      rationale: 'TypeScript & Next.js synergy; missing: Docker deployment experience.',
-    },
-    {
-      id: 'job-3',
-      title: 'Associate Product Engineer',
-      company: 'Figma',
-      location: 'San Francisco, CA',
-      comp: '$125,000 - $150,000',
-      matchScore: 84,
-      rationale: 'High UI polish & component architecture alignment.',
-    },
+  const progressStages = [
+    { label: 'Applied', count: counts.applied || 0, color: '#38BDF8' },
+    { label: 'Under Review', count: counts.saved || 0, color: '#92939B' },
+    { label: 'Interview', count: counts.interviewing || 0, color: '#FF7043' },
+    { label: 'Selected', count: counts.offer || 0, color: '#22C55E' },
+    { label: 'Rejected', count: counts.rejected || 0, color: '#EF4444' },
   ];
+  const maxStageCount = Math.max(1, ...progressStages.map((s) => s.count));
 
-  const topMatches =
-    dynamicMatches.length > 0
-      ? dynamicMatches
-      : isDemoUser
-      ? demoMatches
-      : [];
+  const recommendedJobs = (jobsResponse?.data || []).slice(0, 4);
+  const recentActivity = applications.slice(0, 5);
+  const firstName = user?.name?.split(' ')[0] || 'there';
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-      {/* Hero Welcome Banner with Logo Emblem */}
-      <div
-        className="card-surface"
-        style={{
-          padding: '1.75rem 2rem',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          background: 'linear-gradient(135deg, var(--bg-surface) 0%, var(--primary-light) 100%)',
-          border: '1px solid var(--border-subtle)',
-          position: 'relative',
-          overflow: 'hidden',
-          flexWrap: 'wrap',
-          gap: '1rem',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', zIndex: 1 }}>
-          <img
-            src="/jobwise-logo.png"
-            alt="JobWise"
-            style={{ width: '68px', height: '68px', objectFit: 'contain' }}
-          />
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-              <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-main)' }}>
-                Welcome, {user?.name?.split(' ')[0] || 'Seeker'}!
-              </h1>
-              {totalApps > 0 ? (
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                    padding: '2px 8px',
-                    backgroundColor: 'rgba(245, 158, 11, 0.15)',
-                    color: '#d97706',
-                    borderRadius: 'var(--radius-full)',
-                    fontSize: '0.72rem',
-                    fontWeight: 700,
-                  }}
-                >
-                  <Flame size={12} /> Active Pipeline ({totalApps} trackings)
-                </span>
-              ) : (
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                    padding: '2px 8px',
-                    backgroundColor: 'var(--primary-light)',
-                    color: 'var(--primary)',
-                    borderRadius: 'var(--radius-full)',
-                    fontSize: '0.72rem',
-                    fontWeight: 700,
-                  }}
-                >
-                  <Sparkles size={12} /> Ready to Launch
-                </span>
-              )}
-            </div>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', marginTop: '0.25rem' }}>
-              {totalApps > 0
-                ? `Your AI career co-pilot is actively monitoring ${totalApps} applications in your CRM pipeline.`
-                : 'Your career cockpit is completely clean. Feed your target jobs, track applications, and optimize your resume.'}
-            </p>
-          </div>
+    <PageTransition className="space-y-8">
+      {/* Greeting Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-6">
+        <div>
+          <p className="font-mono text-xs uppercase tracking-widest text-[var(--primary)]">
+            Overview
+          </p>
+          <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-[var(--text-main)] sm:text-3xl">
+            Good to see you, {firstName}
+          </h1>
+          <p className="mt-1 text-sm text-[var(--text-muted)]">
+            {totalApplications > 0
+              ? `You are tracking ${totalApplications} applications across your active search.`
+              : 'Your workspace is fresh. Browse available openings or upload your resume to unlock personalized match scores.'}
+          </p>
         </div>
 
-        <button
-          onClick={() => navigate('/jobs')}
-          style={{
-            zIndex: 1,
-            padding: '0.65rem 1.15rem',
-            backgroundColor: 'var(--primary)',
-            color: 'var(--primary-fg)',
-            border: 'none',
-            borderRadius: 'var(--radius-md)',
-            fontWeight: 600,
-            fontSize: '0.85rem',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            boxShadow: '0 4px 12px -2px var(--primary-glow)',
-          }}
-        >
-          <Sparkles size={16} />
-          <span>Browse Job Matches</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => navigate('/resume')}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--text-main)] transition-colors hover:border-[var(--border-strong)]"
+          >
+            <FileText size={14} className="text-[var(--text-muted)]" />
+            <span>{activeResume ? 'Update Resume' : 'Upload Resume'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/jobs')}
+            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--primary)] px-3.5 py-2 text-xs font-semibold text-[var(--primary-fg)] transition-colors hover:bg-[var(--primary-hover)]"
+          >
+            <Briefcase size={14} />
+            <span>Find Jobs</span>
+          </button>
+        </div>
       </div>
 
-      {/* If Brand New User (0 Applications), show Quick Start Onboarding Actions */}
-      {totalApps === 0 && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
+      {/* KPI Grid */}
+      {appsLoading || resumesLoading ? (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <SkeletonBlock className="h-28" />
+          <SkeletonBlock className="h-28" />
+          <SkeletonBlock className="h-28" />
+          <SkeletonBlock className="h-28" />
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div
+            onClick={() => navigate('/profile')}
+            className="card-surface card-interactive p-5"
+          >
+            <div className="flex items-center justify-between text-xs font-medium text-[var(--text-muted)]">
+              <span>Profile Completion</span>
+              <UserCheck size={15} className="text-[var(--primary)]" />
+            </div>
+            <div className="mt-3 text-3xl font-semibold tracking-tight text-[var(--text-main)]">
+              <AnimatedNumber value={profileCompletion} suffix="%" />
+            </div>
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[var(--border-subtle)]">
+              <div
+                className="h-full rounded-full bg-[var(--primary)] transition-all duration-500"
+                style={{ width: `${profileCompletion}%` }}
+              />
+            </div>
+          </div>
+
           <div
             onClick={() => navigate('/resume')}
-            className="card-surface card-interactive"
-            style={{ padding: '1.25rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '1rem' }}
+            className="card-surface card-interactive p-5"
           >
-            <div style={{ width: '44px', height: '44px', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--primary-light)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <FileText size={22} />
+            <div className="flex items-center justify-between text-xs font-medium text-[var(--text-muted)]">
+              <span>Resume ATS Score</span>
+              <FileText size={15} className="text-[var(--primary)]" />
             </div>
-            <div>
-              <div style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--text-main)' }}>1. Upload Your Resume</div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Get instant ATS score & keyword match breakdown</div>
+            <div className="mt-3 text-3xl font-semibold tracking-tight text-[var(--text-main)]">
+              {activeResume ? <AnimatedNumber value={resumeScore} suffix="/100" /> : '—'}
             </div>
+            <p className="mt-2 text-xs text-[var(--text-muted)]">
+              {activeResume ? activeResume.fileName : 'Upload PDF or DOCX to audit'}
+            </p>
           </div>
 
           <div
             onClick={() => navigate('/applications')}
-            className="card-surface card-interactive"
-            style={{ padding: '1.25rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '1rem' }}
+            className="card-surface card-interactive p-5"
           >
-            <div style={{ width: '44px', height: '44px', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--success-light)', color: 'var(--success)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Plus size={22} />
+            <div className="flex items-center justify-between text-xs font-medium text-[var(--text-muted)]">
+              <span>Total Applications</span>
+              <TrendingUp size={15} className="text-[var(--primary)]" />
             </div>
-            <div>
-              <div style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--text-main)' }}>2. Add Target Companies</div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Organize your search in the Kanban CRM pipeline</div>
+            <div className="mt-3 text-3xl font-semibold tracking-tight text-[var(--text-main)]">
+              <AnimatedNumber value={totalApplications} />
             </div>
+            <p className="mt-2 text-xs text-[var(--text-muted)]">
+              {counts.applied || 0} applied · {counts.offer || 0} selected
+            </p>
           </div>
 
           <div
-            onClick={() => navigate('/jobs')}
-            className="card-surface card-interactive"
-            style={{ padding: '1.25rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '1rem' }}
+            onClick={() => navigate('/applications')}
+            className="card-surface card-interactive p-5"
           >
-            <div style={{ width: '44px', height: '44px', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--warning-light)', color: 'var(--warning)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Briefcase size={22} />
+            <div className="flex items-center justify-between text-xs font-medium text-[var(--text-muted)]">
+              <span>Interviews Scheduled</span>
+              <CalendarCheck2 size={15} className="text-[var(--primary)]" />
             </div>
-            <div>
-              <div style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--text-main)' }}>3. Explore Opportunities</div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Discover high-match internships & tech roles</div>
+            <div className="mt-3 text-3xl font-semibold tracking-tight text-[var(--text-main)]">
+              <AnimatedNumber value={interviewsScheduled} />
             </div>
+            <p className="mt-2 text-xs text-[var(--text-muted)]">
+              {interviewsScheduled > 0 ? 'Practice in Mock Interviews' : 'No active loops yet'}
+            </p>
           </div>
         </div>
       )}
 
-      {/* Metrics Row: Funnel Conversion + Weekly Velocity Target */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem' }}>
-        {/* Job Search Funnel Card */}
-        <div className="card-surface" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      {/* Middle Row: Application Progress Chart + Recent Activity */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Application Progress Chart */}
+        <div className="card-surface p-6 lg:col-span-7">
+          <div className="flex items-center justify-between">
             <div>
-              <h2 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-main)' }}>Application Funnel</h2>
-              <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Live conversion across your search lifecycle</p>
+              <h2 className="text-base font-semibold text-[var(--text-main)]">
+                Application Progress
+              </h2>
+              <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                Distribution across pipeline stages
+              </p>
             </div>
-            <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--primary)', cursor: 'pointer' }} onClick={() => navigate('/applications')}>
-              View Board →
-            </span>
+            <button
+              type="button"
+              onClick={() => navigate('/applications')}
+              className="inline-flex items-center gap-1 text-xs font-medium text-[var(--primary)] hover:underline"
+            >
+              <span>Open board</span>
+              <ArrowRight size={13} />
+            </button>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.75rem' }}>
-            {funnelStages.map((stage) => (
-              <div
-                key={stage.label}
-                style={{
-                  padding: '0.85rem 0.5rem',
-                  backgroundColor: 'var(--bg-app)',
-                  borderRadius: 'var(--radius-md)',
-                  textAlign: 'center',
-                  border: '1px solid var(--border-subtle)',
-                }}
-              >
-                <span style={{ fontSize: '1.4rem', fontWeight: 800, color: stage.color, display: 'block' }}>
-                  {stage.count}
-                </span>
-                <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-main)' }}>{stage.label}</span>
-                <span style={{ fontSize: '0.68rem', color: 'var(--text-subtle)', display: 'block', marginTop: '2px' }}>
-                  {stage.pct}
-                </span>
-              </div>
-            ))}
+          <div className="mt-7 grid grid-cols-5 items-end gap-3 pt-4">
+            {progressStages.map((stage) => {
+              const heightPct =
+                stage.count === 0 ? 8 : Math.max(16, Math.round((stage.count / maxStageCount) * 100));
+              return (
+                <div key={stage.label} className="flex flex-col items-center gap-2.5">
+                  <span className="font-mono text-xs font-semibold tabular-nums text-[var(--text-main)]">
+                    {stage.count}
+                  </span>
+                  <div className="flex h-36 w-full items-end justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-app)] p-2">
+                    <div
+                      className="w-full max-w-[38px] rounded-sm transition-all duration-500"
+                      style={{
+                        height: `${heightPct}%`,
+                        backgroundColor: stage.count === 0 ? 'var(--border-subtle)' : stage.color,
+                      }}
+                    />
+                  </div>
+                  <span className="text-center text-[11px] font-medium text-[var(--text-muted)]">
+                    {stage.label}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </div>
 
-        {/* Weekly Velocity Meter */}
-        <div className="card-surface" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        {/* Recent Activity */}
+        <div className="card-surface flex flex-col p-6 lg:col-span-5">
+          <div className="flex items-center justify-between">
             <div>
-              <h2 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-main)' }}>Weekly Velocity</h2>
-              <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Target: 10 quality tailored submissions</p>
+              <h2 className="text-base font-semibold text-[var(--text-main)]">Recent Activity</h2>
+              <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                Latest application milestones
+              </p>
             </div>
-            <span
-              style={{
-                padding: '0.2rem 0.6rem',
-                backgroundColor: totalApps >= 5 ? 'var(--success-light)' : 'var(--primary-light)',
-                color: totalApps >= 5 ? 'var(--success)' : 'var(--primary)',
-                borderRadius: 'var(--radius-full)',
-                fontSize: '0.72rem',
-                fontWeight: 700,
-              }}
-            >
-              {Math.min(100, Math.round((totalApps / 10) * 100))}% Achieved
-            </span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
-            <div style={{ flex: 1 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.4rem', fontSize: '0.82rem', fontWeight: 600 }}>
-                <span>{totalApps} Tracked</span>
-                <span style={{ color: 'var(--text-muted)' }}>{Math.max(0, 10 - totalApps)} Remaining</span>
-              </div>
-              <div
-                style={{
-                  height: '10px',
-                  backgroundColor: 'var(--border-subtle)',
-                  borderRadius: 'var(--radius-full)',
-                  overflow: 'hidden',
-                }}
-              >
+          {recentActivity.length > 0 ? (
+            <div className="mt-5 divide-y divide-[var(--border-subtle)]">
+              {recentActivity.map((app) => (
                 <div
-                  style={{
-                    height: '100%',
-                    width: `${Math.min(100, Math.round((totalApps / 10) * 100))}%`,
-                    backgroundColor: 'var(--primary)',
-                    borderRadius: 'var(--radius-full)',
-                    transition: 'width 0.4s ease',
-                  }}
-                />
-              </div>
+                  key={app._id}
+                  onClick={() => navigate('/applications')}
+                  className="flex cursor-pointer items-center justify-between gap-3 py-3 first:pt-0 last:pb-0 hover:opacity-90"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <CompanyAvatar company={app.company} size="sm" />
+                    <div className="min-w-0">
+                      <div className="truncate text-xs font-semibold text-[var(--text-main)]">
+                        {app.jobTitle}
+                      </div>
+                      <div className="truncate text-[11px] text-[var(--text-muted)]">
+                        {app.company}
+                      </div>
+                    </div>
+                  </div>
+                  <span className="shrink-0 rounded border border-[var(--border-subtle)] bg-[var(--bg-app)] px-2 py-0.5 text-[11px] font-medium capitalize text-[var(--text-muted)]">
+                    {app.status === 'saved'
+                      ? 'Under Review'
+                      : app.status === 'interviewing'
+                      ? 'Interview'
+                      : app.status === 'offer'
+                      ? 'Selected'
+                      : app.status}
+                  </span>
+                </div>
+              ))}
             </div>
-          </div>
-          <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-            Pro-tip: Tailored applications submitted between Tuesday and Thursday have a 42% higher recruiter open rate.
-          </p>
+          ) : (
+            <div className="mt-6 flex flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-[var(--border-subtle)] bg-[var(--bg-app)] px-4 py-8 text-center">
+              <CheckCircle2 size={22} className="text-[var(--text-subtle)]" />
+              <p className="mt-2.5 text-xs font-medium text-[var(--text-main)]">
+                No recent activity yet
+              </p>
+              <p className="mt-1 max-w-xs text-[11px] text-[var(--text-muted)]">
+                Apply to a role or save an opening from Find Jobs to start tracking progress.
+              </p>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Ghosting Detector Follow-Up Alerts */}
-      {followUpAlerts.length > 0 && (
-        <div
-          className="card-surface"
-          style={{
-            padding: '1.25rem 1.5rem',
-            borderLeft: '4px solid var(--warning)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.75rem',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <Clock size={17} style={{ color: 'var(--warning)' }} />
-            <span style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--text-main)' }}>
-              Ghosting Detector & Follow-Up Strategist
-            </span>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '0.75rem' }}>
-            {followUpAlerts.map((alert, i) => (
-              <div
-                key={i}
-                style={{
-                  padding: '0.75rem 1rem',
-                  backgroundColor: 'var(--bg-app)',
-                  borderRadius: 'var(--radius-md)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '0.5rem',
-                }}
-              >
-                <div>
-                  <div style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-main)' }}>
-                    {alert.company} — {alert.role}
-                  </div>
-                  <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{alert.status}</div>
-                </div>
-                <button
-                  onClick={() => navigate('/applications')}
-                  style={{
-                    padding: '0.35rem 0.75rem',
-                    backgroundColor: 'var(--primary-light)',
-                    color: 'var(--primary)',
-                    border: 'none',
-                    borderRadius: 'var(--radius-sm)',
-                    fontSize: '0.75rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {alert.action}
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Top 3 AI Job Matches */}
-      <div className="card-surface" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      {/* Recommended Jobs */}
+      <div className="card-surface p-6">
+        <div className="flex items-center justify-between gap-4">
           <div>
-            <h2 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-main)' }}>Curated Job Matches</h2>
-            <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-              Verified tech openings and internships from live partners
+            <h2 className="text-base font-semibold text-[var(--text-main)]">Recommended Jobs</h2>
+            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+              Curated openings matched against your profile and skills
             </p>
           </div>
           <button
+            type="button"
             onClick={() => navigate('/jobs')}
-            style={{
-              background: 'none',
-              border: 'none',
-              color: 'var(--primary)',
-              fontSize: '0.82rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.25rem',
-            }}
+            className="inline-flex items-center gap-1 text-xs font-medium text-[var(--primary)] hover:underline"
           >
-            <span>Explore All</span>
-            <ArrowRight size={14} />
+            <span>Explore all jobs</span>
+            <ArrowRight size={13} />
           </button>
         </div>
 
-        {topMatches.length > 0 ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1rem' }}>
-            {topMatches.map((job) => (
+        {jobsLoading ? (
+          <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+            <SkeletonBlock className="h-32" />
+            <SkeletonBlock className="h-32" />
+          </div>
+        ) : recommendedJobs.length > 0 ? (
+          <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+            {recommendedJobs.map(({ job, match }) => (
               <div
-                key={job.id}
-                onClick={() => navigate('/jobs')}
-                className="card-surface card-interactive"
-                style={{
-                  padding: '1.25rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  gap: '1rem',
-                  cursor: 'pointer',
-                }}
+                key={job._id}
+                onClick={() => navigate(`/jobs/${job._id}`, { state: { job, match } })}
+                className="flex cursor-pointer flex-col justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] p-4 transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface)]"
               >
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.5rem' }}>
-                    <div>
-                      <h3 style={{ fontSize: '0.96rem', fontWeight: 700, color: 'var(--text-main)' }}>{job.title}</h3>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
-                          <Building2 size={13} /> {job.company}
-                        </span>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
-                          <MapPin size={13} /> {job.location}
-                        </span>
-                      </div>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <CompanyAvatar company={job.company} />
+                    <div className="min-w-0">
+                      <h3 className="truncate text-sm font-semibold text-[var(--text-main)]">
+                        {job.title}
+                      </h3>
+                      <p className="mt-0.5 truncate text-xs text-[var(--text-muted)]">
+                        {job.company} · {job.location}
+                      </p>
                     </div>
-                    <span
-                      style={{
-                        padding: '3px 8px',
-                        backgroundColor: 'var(--success-light)',
-                        color: 'var(--success)',
-                        borderRadius: 'var(--radius-full)',
-                        fontSize: '0.75rem',
-                        fontWeight: 800,
-                      }}
-                    >
-                      {job.matchScore}%
-                    </span>
                   </div>
-
-                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.75rem', lineHeight: 1.4 }}>
-                    {job.rationale}
-                  </p>
+                  <span className="shrink-0 rounded border border-[var(--primary)]/30 bg-[var(--primary-light)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--primary)]">
+                    {match?.fitScore ?? 85}% match
+                  </span>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '0.75rem', borderTop: '1px solid var(--border-subtle)', fontSize: '0.8rem' }}>
-                  <span style={{ fontWeight: 700, color: 'var(--text-main)' }}>{job.comp}</span>
-                  <span style={{ color: 'var(--primary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '2px' }}>
-                    Tailor Resume <ChevronRight size={13} />
-                  </span>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3 text-[11px] text-[var(--text-muted)]">
+                  <span>{job.salaryRange || 'Competitive'}</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {job.skills.slice(0, 3).map((skill) => (
+                      <span
+                        key={skill}
+                        className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px]"
+                      >
+                        {skill}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               </div>
             ))}
           </div>
         ) : (
-          <div
-            style={{
-              padding: '2.5rem 1.5rem',
-              textAlign: 'center',
-              backgroundColor: 'var(--bg-app)',
-              borderRadius: 'var(--radius-md)',
-              border: '1px dashed var(--border-subtle)',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: '0.65rem',
-            }}
-          >
-            <Briefcase size={32} style={{ color: 'var(--text-subtle)' }} />
-            <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-main)' }}>No Target Jobs Added Yet</h3>
-            <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', maxWidth: '400px', lineHeight: 1.4 }}>
-              Your workspace is fresh. Track opportunities in the Job Feed or configure your target roles in Settings to view tailored match scores.
+          <div className="mt-5 flex flex-col items-center justify-center rounded-lg border border-dashed border-[var(--border-subtle)] bg-[var(--bg-app)] py-10 text-center">
+            <Sparkles size={22} className="text-[var(--text-subtle)]" />
+            <p className="mt-2 text-xs text-[var(--text-muted)]">
+              No job listings available right now. Check back shortly.
             </p>
-            <button
-              onClick={() => navigate('/jobs')}
-              style={{
-                marginTop: '0.25rem',
-                padding: '0.55rem 1.1rem',
-                backgroundColor: 'var(--primary)',
-                color: 'var(--primary-fg)',
-                border: 'none',
-                borderRadius: 'var(--radius-md)',
-                fontSize: '0.84rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
-            >
-              Explore Job Feed
-            </button>
           </div>
         )}
       </div>
-    </div>
+    </PageTransition>
   );
 };

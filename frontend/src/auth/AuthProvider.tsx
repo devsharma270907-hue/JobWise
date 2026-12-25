@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { client } from '../lib/api/client';
 import { refreshClient } from '../lib/api/refreshClient';
 import { tokenStore } from './tokenStore';
@@ -32,6 +33,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
@@ -75,6 +77,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const login = async (email: string, password: string) => {
     const res = await client.post('/auth/login', { email, password });
     const { accessToken, user: userData } = res.data.data;
+    queryClient.clear();
     tokenStore.set(accessToken);
     setUser(userData);
   };
@@ -82,6 +85,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const register = async (name: string, email: string, password: string, role = 'student') => {
     const res = await client.post('/auth/register', { name, email, password, role });
     const { accessToken, user: userData } = res.data.data;
+    queryClient.clear();
     tokenStore.set(accessToken);
     setUser(userData);
   };
@@ -92,6 +96,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch {
       // Continue cleanup regardless
     } finally {
+      queryClient.clear();
       tokenStore.clear();
       setUser(null);
     }
@@ -118,6 +123,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 };
 
+// oxlint-disable-next-line react/only-export-components
 export const useAuth = (): AuthContextType => {
   const ctx = useContext(AuthContext);
   if (!ctx) {

@@ -104,9 +104,14 @@ export async function connectDB(): Promise<void> {
   try {
     await mongoose.connect(uriToConnect, { serverSelectionTimeoutMS: 3000 });
   } catch (initialErr) {
-    logger.warn('Primary MongoDB connection failed. Attempting local development fallback...', {
-      error: initialErr instanceof Error ? initialErr.message : String(initialErr),
-    });
+    logger.warn(
+      env.NODE_ENV === 'production'
+        ? 'Primary MongoDB connection failed in PRODUCTION. Falling back to ephemeral in-memory MongoDB — data will NOT persist across restarts!'
+        : 'Primary MongoDB connection failed. Attempting local development fallback...',
+      {
+        error: initialErr instanceof Error ? initialErr.message : String(initialErr),
+      }
+    );
 
     try {
       const { MongoMemoryServer } = await import('mongodb-memory-server');

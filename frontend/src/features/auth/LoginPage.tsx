@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { useAuth } from '../../auth/AuthProvider';
-import { Sparkles, ArrowRight, Lock, Mail, AlertCircle } from 'lucide-react';
+import { ArrowRight, Lock, Mail, AlertCircle, Sparkles } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -42,130 +43,65 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: 'var(--bg-app)',
-        padding: '1.5rem',
-      }}
-    >
-      <div
-        className="card-surface"
-        style={{
-          width: '100%',
-          maxWidth: '440px',
-          padding: '2.5rem 2rem',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-        }}
+    <div className="flex min-h-screen flex-col justify-center bg-[var(--bg-app)] px-4 py-12 text-[var(--text-main)]">
+      <div className="mx-auto mb-8 flex items-center gap-2.5">
+        <Link to="/" className="flex items-center gap-2.5 text-[var(--text-main)] no-underline">
+          <img src="/jobwise-logo.png" alt="JobWise" className="h-7 w-7 rounded object-contain" />
+          <span className="text-base font-semibold tracking-tight">JobWise</span>
+        </Link>
+      </div>
+
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+        className="mx-auto w-full max-w-[400px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-card)] p-7"
       >
-        {/* Emblem & Branding */}
-        <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
-          <img
-            src="/jobwise-logo.png"
-            alt="JobWise"
-            style={{ width: '82px', height: '82px', objectFit: 'contain', marginBottom: '0.75rem' }}
-          />
-          <h1 style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.02em' }}>
-            Welcome to JobWise
+        <div className="mb-6">
+          <h1 className="text-xl font-semibold tracking-tight text-[var(--text-main)]">
+            Sign in to JobWise
           </h1>
-          <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-            Your Autonomous AI Career Companion
+          <p className="mt-1 text-sm text-[var(--text-muted)]">
+            Enter your credentials to access your career workspace.
           </p>
         </div>
 
         {error && (
-          <div
-            style={{
-              width: '100%',
-              padding: '0.75rem 1rem',
-              backgroundColor: 'var(--danger-light)',
-              border: '1px solid var(--danger)',
-              borderRadius: 'var(--radius-md)',
-              color: 'var(--danger)',
-              fontSize: '0.85rem',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              marginBottom: '1.25rem',
-            }}
-          >
-            <AlertCircle size={16} style={{ flexShrink: 0 }} />
+          <div className="mb-5 flex items-start gap-2 rounded-lg border border-[var(--danger)]/40 bg-[var(--danger-light)] px-3.5 py-2.5 text-xs text-[var(--danger)]">
+            <AlertCircle size={15} className="mt-0.5 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: '0.8rem',
-                fontWeight: 600,
-                color: 'var(--text-main)',
-                marginBottom: '0.4rem',
-              }}
-            >
-              Email Address
+            <label className="mb-1.5 block text-xs font-medium text-[var(--text-main)]">
+              Email address
             </label>
-            <div style={{ position: 'relative' }}>
+            <div className="relative">
               <Mail
-                size={16}
-                style={{
-                  position: 'absolute',
-                  left: '12px',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  color: 'var(--text-subtle)',
-                }}
+                size={15}
+                className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[var(--text-subtle)]"
               />
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@domain.com"
-                style={{
-                  width: '100%',
-                  padding: '0.65rem 0.75rem 0.65rem 2.4rem',
-                  borderRadius: 'var(--radius-md)',
-                  border: '1px solid var(--border-subtle)',
-                  backgroundColor: 'var(--bg-surface)',
-                  color: 'var(--text-main)',
-                  fontSize: '0.9rem',
-                  outline: 'none',
-                  transition: 'border-color var(--transition-fast)',
-                }}
+                placeholder="name@company.com"
+                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-2.5 pr-3 pl-9 text-sm text-[var(--text-main)] outline-none transition-colors placeholder:text-[var(--text-subtle)] focus:border-[var(--primary)]"
               />
             </div>
           </div>
 
           <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: '0.8rem',
-                fontWeight: 600,
-                color: 'var(--text-main)',
-                marginBottom: '0.4rem',
-              }}
-            >
+            <label className="mb-1.5 block text-xs font-medium text-[var(--text-main)]">
               Password
             </label>
-            <div style={{ position: 'relative' }}>
+            <div className="relative">
               <Lock
-                size={16}
-                style={{
-                  position: 'absolute',
-                  left: '12px',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  color: 'var(--text-subtle)',
-                }}
+                size={15}
+                className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[var(--text-subtle)]"
               />
               <input
                 type="password"
@@ -173,17 +109,7 @@ export const LoginPage: React.FC = () => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                style={{
-                  width: '100%',
-                  padding: '0.65rem 0.75rem 0.65rem 2.4rem',
-                  borderRadius: 'var(--radius-md)',
-                  border: '1px solid var(--border-subtle)',
-                  backgroundColor: 'var(--bg-surface)',
-                  color: 'var(--text-main)',
-                  fontSize: '0.9rem',
-                  outline: 'none',
-                  transition: 'border-color var(--transition-fast)',
-                }}
+                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-2.5 pr-3 pl-9 text-sm text-[var(--text-main)] outline-none transition-colors placeholder:text-[var(--text-subtle)] focus:border-[var(--primary)]"
               />
             </div>
           </div>
@@ -191,60 +117,29 @@ export const LoginPage: React.FC = () => {
           <button
             type="submit"
             disabled={loading}
-            style={{
-              marginTop: '0.5rem',
-              width: '100%',
-              padding: '0.75rem',
-              backgroundColor: 'var(--primary)',
-              color: 'var(--primary-fg)',
-              border: 'none',
-              borderRadius: 'var(--radius-md)',
-              fontWeight: 600,
-              fontSize: '0.92rem',
-              cursor: loading ? 'not-allowed' : 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.5rem',
-              boxShadow: '0 2px 10px -2px var(--primary-glow)',
-              transition: 'all var(--transition-fast)',
-            }}
+            className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--primary)] px-4 py-2.5 text-sm font-semibold text-[var(--primary-fg)] transition-colors hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
           >
             <span>{loading ? 'Signing in...' : 'Sign In'}</span>
-            {!loading && <ArrowRight size={16} />}
+            {!loading && <ArrowRight size={15} />}
           </button>
         </form>
 
-        {/* Demo Fast Fill Helper */}
         <button
           type="button"
           onClick={fillDemoAccount}
-          style={{
-            marginTop: '1.25rem',
-            background: 'none',
-            border: '1px dashed var(--border-strong)',
-            borderRadius: 'var(--radius-md)',
-            padding: '0.5rem 0.85rem',
-            color: 'var(--primary)',
-            fontSize: '0.78rem',
-            fontWeight: 600,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.45rem',
-          }}
+          className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-medium text-[var(--text-muted)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
         >
           <Sparkles size={13} />
           <span>Fill Demo Credentials</span>
         </button>
 
-        <div style={{ marginTop: '1.5rem', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-          Don't have an account?{' '}
-          <Link to="/register" style={{ fontWeight: 600, color: 'var(--primary)' }}>
-            Sign up
+        <div className="mt-6 border-t border-[var(--border-subtle)] pt-4 text-center text-xs text-[var(--text-muted)]">
+          New to JobWise?{' '}
+          <Link to="/register" className="font-semibold text-[var(--primary)] hover:underline">
+            Create an account
           </Link>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 };

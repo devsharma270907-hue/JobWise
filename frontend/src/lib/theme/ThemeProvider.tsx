@@ -9,14 +9,13 @@ export interface ThemePreset {
   hex: string;
 }
 
+// oxlint-disable-next-line react/only-export-components
 export const THEME_PRESETS: ThemePreset[] = [
-  { id: 'blue', name: 'JobWise Blue', hex: '#2563eb' },
-  { id: 'violet', name: 'Electric Violet', hex: '#6366f1' },
-  { id: 'cyan', name: 'Oceanic Cyan', hex: '#06b6d4' },
-  { id: 'emerald', name: 'Emerald Mint', hex: '#10b981' },
-  { id: 'amber', name: 'Sunset Amber', hex: '#f59e0b' },
-  { id: 'rose', name: 'Rose Neon', hex: '#f43f5e' },
-  { id: 'titanium', name: 'Monochrome', hex: '#71717a' },
+  { id: 'ember', name: 'JobWise Ember', hex: '#FF7043' },
+  { id: 'amber', name: 'Warm Amber', hex: '#F59E0B' },
+  { id: 'emerald', name: 'Emerald', hex: '#22C55E' },
+  { id: 'sky', name: 'Steel Sky', hex: '#38BDF8' },
+  { id: 'titanium', name: 'Titanium', hex: '#A1A1AA' },
 ];
 
 interface ThemeContextType {
@@ -33,16 +32,15 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [mode, setModeState] = useState<ThemeMode>(() => {
-    return (localStorage.getItem('jobwise_theme') as ThemeMode) || 'light';
+    return (localStorage.getItem('jobwise_theme') as ThemeMode) || 'dark';
   });
 
   const [accentColor, setAccentColorState] = useState<string>(() => {
-    return localStorage.getItem('jobwise_accent_color') || '#2563eb';
+    return localStorage.getItem('jobwise_accent_color') || '#FF7043';
   });
 
-  const [resolvedMode, setResolvedMode] = useState<'light' | 'dark'>('light');
+  const [resolvedMode, setResolvedMode] = useState<'light' | 'dark'>('dark');
 
-  // Compute resolved mode based on system preference
   useEffect(() => {
     const updateResolved = () => {
       const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -61,7 +59,6 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => mediaQuery.removeEventListener('change', listener);
   }, [mode]);
 
-  // Apply accent color whenever it changes
   useEffect(() => {
     applyAccentToCss(accentColor);
     localStorage.setItem('jobwise_accent_color', accentColor);
@@ -102,6 +99,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 };
 
+// oxlint-disable-next-line react/only-export-components
 export const useTheme = (): ThemeContextType => {
   const ctx = useContext(ThemeContext);
   if (!ctx) {
