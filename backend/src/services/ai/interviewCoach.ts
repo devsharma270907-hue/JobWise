@@ -62,13 +62,35 @@ Return JSON format:
   async evaluateAnswer(
     question: string,
     userAnswer: string,
-    userId?: string
+    userId?: string,
+    rubric?: {
+      expectedAnswer?: string;
+      keyPoints?: string[];
+      questionType?: string;
+    }
   ): Promise<{ evaluation: AnswerEvaluation; modelVersion: string }> {
-    const systemPrompt = `You are JobWise's AI Interview Coach.
-Evaluate the candidate's interview answer. Provide an objective score (0-100), concise strengths, and concrete suggestions for improvement (such as applying the STAR format: Situation, Task, Action, Result, or detailing technical metrics).`;
+    const systemPrompt = `You are JobWise's strict, realistic AI Interview Coach.
+Evaluate the candidate's interview answer objectively on a 0-100 scale:
+- 0-25: "I don't know", gibberish, off-topic, or fewer than 10 meaningful words.
+- 26-54: Very brief or vague with missing core concepts.
+- 55-74: Partially addresses the question but misses key talking points or measurable impact.
+- 75-89: Strong, relevant, well-structured answer covering most key points.
+- 90-100: Exceptional, specific, quantified, and complete answer.
+Be honest: never inflate scores for weak or random answers.`;
 
-    const prompt = `Question:
+    const keyPointsText =
+      rubric?.keyPoints && rubric.keyPoints.length > 0
+        ? rubric.keyPoints.join(' | ')
+        : 'Clear structure, relevant technical/behavioral depth, and measurable outcome';
+
+    const prompt = `Question (${rubric?.questionType || 'interview'}):
 "${question}"
+
+Key Talking Points:
+"${keyPointsText}"
+
+Expected Model Answer Reference:
+"${rubric?.expectedAnswer || 'N/A'}"
 
 Candidate's Answer:
 "${userAnswer}"

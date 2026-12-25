@@ -353,7 +353,15 @@ export const InterviewStudioPage: React.FC = () => {
                         <span className="text-xs font-semibold text-[var(--text-main)]">
                           Evaluation Summary
                         </span>
-                        <span className="rounded border border-[var(--success)]/35 bg-[var(--success-light)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--success)]">
+                        <span
+                          className={`rounded border px-2 py-0.5 font-mono text-xs font-semibold ${
+                            ans.score >= 75
+                              ? 'border-[var(--success)]/35 bg-[var(--success-light)] text-[var(--success)]'
+                              : ans.score >= 50
+                              ? 'border-[var(--warning)]/35 bg-[var(--warning-light)] text-[var(--warning)]'
+                              : 'border-[var(--danger)]/35 bg-[var(--danger-light)] text-[var(--danger)]'
+                          }`}
+                        >
                           {ans.score} / 100
                         </span>
                       </div>

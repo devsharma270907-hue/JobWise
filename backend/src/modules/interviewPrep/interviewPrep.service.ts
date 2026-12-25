@@ -52,7 +52,12 @@ export class InterviewPrepService {
     const { evaluation, modelVersion } = await interviewCoachService.evaluateAnswer(
       question.question,
       input.answer,
-      userId
+      userId,
+      {
+        expectedAnswer: question.expectedAnswer,
+        keyPoints: question.keyPoints,
+        questionType: question.type,
+      }
     );
 
     question.userAnswers.push({

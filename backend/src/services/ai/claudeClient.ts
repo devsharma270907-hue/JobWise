@@ -364,12 +364,181 @@ class ClaudeClient {
       } as unknown as T;
     }
 
-    // 3. Interview Evaluation
+    // 3. Realistic Multi-Dimensional Interview Evaluation
     if (lower.includes('candidate\'s answer') || lower.includes('evaluate') || lower.includes('score": number')) {
+      const qMatch = prompt.match(/Question(?:\s*\([^)]*\))?:\s*"([\s\S]*?)"\s*\n/i);
+      const kpMatch = prompt.match(/Key Talking Points:\s*"([\s\S]*?)"\s*\n/i);
+      const expMatch = prompt.match(/Expected Model Answer Reference:\s*"([\s\S]*?)"\s*\n/i);
+      const ansMatch = prompt.match(/Candidate's Answer:\s*"([\s\S]*?)"\s*(?:\n|Return JSON)/i);
+
+      const questionText = qMatch?.[1]?.trim() || '';
+      const keyPointsRaw = kpMatch?.[1]?.trim() || '';
+      const expectedRef = expMatch?.[1]?.trim() || '';
+      const candidateAnswer = (ansMatch?.[1] || '').trim();
+      const ansLower = candidateAnswer.toLowerCase();
+
+      const stopWords = new Set([
+        'about', 'above', 'after', 'again', 'against', 'among', 'answer', 'because', 'before',
+        'being', 'below', 'between', 'could', 'doing', 'during', 'every', 'first', 'found',
+        'great', 'having', 'interview', 'large', 'might', 'other', 'should', 'since', 'small',
+        'still', 'their', 'there', 'these', 'thing', 'think', 'those', 'through', 'under',
+        'using', 'where', 'which', 'while', 'would', 'your', 'with', 'from', 'that', 'this',
+        'have', 'they', 'what', 'when', 'were', 'been', 'will', 'more', 'than', 'into', 'such',
+      ]);
+
+      const extractKeywords = (txt: string): string[] =>
+        Array.from(
+          new Set(
+            txt
+              .toLowerCase()
+              .replace(/[^a-z0-9+#./\s-]/g, ' ')
+              .split(/\s+/)
+              .filter((w) => w.length >= 4 && !stopWords.has(w))
+          )
+        );
+
+      const words = candidateAnswer
+        .replace(/[^a-zA-Z0-9\s'-]/g, ' ')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+      const wordCount = words.length;
+      const uniqueWords = new Set(words.map((w) => w.toLowerCase()));
+      const uniqueRatio = wordCount > 0 ? uniqueWords.size / wordCount : 0;
+
+      // Detect non-answers, uncertainty, or random/gibberish text
+      const isNonAnswerPhrase =
+        /^(?:i\s*don'?t\s*know|idk|no\s*idea|not\s*sure|skip|pass|none|nothing|n\/a|na|test(?:ing)?|hello|hi|asdf+|qwerty+|random)[\s.!?]*$/i.test(
+          ansLower
+        ) || /\b(?:i\s*don'?t\s*know|have\s*no\s*idea|no\s*clue)\b/i.test(ansLower);
+
+      const vowelWords = words.filter((w) => /[aeiouy]/i.test(w)).length;
+      const isGibberish =
+        wordCount >= 3 &&
+        (vowelWords / wordCount < 0.55 || (wordCount >= 6 && uniqueRatio < 0.4));
+
+      if (isNonAnswerPhrase || isGibberish || wordCount < 5) {
+        const keyPoints = keyPointsRaw
+          .split('|')
+          .map((s) => s.trim())
+          .filter((s) => s && s !== 'N/A');
+
+        return {
+          score: isNonAnswerPhrase ? 8 : Math.min(18, Math.max(5, wordCount * 3)),
+          strengths: [
+            isNonAnswerPhrase
+              ? 'Honest acknowledgment rather than guessing blindly'
+              : 'Submitted a response attempt',
+          ],
+          improvements: [
+            'Your answer does not address the core question yet—avoid one-line or placeholder responses.',
+            keyPoints[0]
+              ? `Start by addressing: ${keyPoints[0]}`
+              : 'Explain the concrete approach, architecture, or STAR example you would use.',
+            'Review the Expected Model Answer above and try rewriting your answer in 3–5 clear sentences with a specific example.',
+          ],
+        } as unknown as T;
+      }
+
+      // Multi-dimensional rubric scoring (0-100)
+      // 1. Relevance & Key-point / Question concept overlap (0-45)
+      const refPool = extractKeywords(`${questionText} ${keyPointsRaw} ${expectedRef}`);
+      const ansTokens = new Set(extractKeywords(candidateAnswer));
+      const matchedConcepts = refPool.filter((kw) => ansTokens.has(kw));
+      const coverageRatio =
+        refPool.length > 0 ? Math.min(1, matchedConcepts.length / Math.min(10, refPool.length)) : 0.4;
+      const relevanceScore = Math.round(coverageRatio * 45);
+
+      // 2. Depth & Clarity by substantive word count (0-22)
+      const depthScore =
+        wordCount >= 60
+          ? 22
+          : wordCount >= 35
+          ? 18
+          : wordCount >= 20
+          ? 13
+          : wordCount >= 12
+          ? 8
+          : 4;
+
+      // 3. Evidence, Metrics & Tradeoff Reasoning (0-20)
+      const hasMetrics = /\b\d+(?:\.\d+)?%|\b\d+\s*(?:ms|s|sec|seconds|minutes|days|weeks|users|requests|x)\b/i.test(
+        candidateAnswer
+      );
+      const hasReasoning = /\b(?:because|instead|tradeoff|trade-off|chose|decided|reduced|improved|increased|prevented|ensured|result|impact|latency|cache|cached|optimistic|fallback|index|metric)\b/i.test(
+        candidateAnswer
+      );
+      const evidenceScore = (hasMetrics ? 10 : 0) + (hasReasoning ? 10 : 2);
+
+      // 4. Structure / STAR framing (0-13)
+      const sentenceCount = candidateAnswer.split(/[.!?]+/).filter((s) => s.trim().length > 5).length;
+      const structureScore = sentenceCount >= 3 ? 13 : sentenceCount === 2 ? 9 : 4;
+
+      const rawTotal = relevanceScore + depthScore + evidenceScore + structureScore;
+      // Cap off-topic answers that have zero concept overlap with the question/model answer
+      const finalScore =
+        matchedConcepts.length === 0
+          ? Math.min(32, rawTotal)
+          : Math.min(97, Math.max(15, rawTotal));
+
+      const strengths: string[] = [];
+      const improvements: string[] = [];
+
+      if (matchedConcepts.length >= 3) {
+        strengths.push(
+          `Relevant terminology covered (${matchedConcepts.slice(0, 4).join(', ')})`
+        );
+      } else if (matchedConcepts.length > 0) {
+        strengths.push(`Touched on relevant concept(s): ${matchedConcepts.join(', ')}`);
+      }
+
+      if (hasMetrics) {
+        strengths.push('Included concrete, measurable metrics or timeframes');
+      } else {
+        improvements.push(
+          'Quantify your impact with concrete numbers (e.g., latency reduced, % improvement, scale, or delivery time)'
+        );
+      }
+
+      if (hasReasoning) {
+        strengths.push('Clear cause-and-effect or technical tradeoff reasoning');
+      } else {
+        improvements.push(
+          'Explain the tradeoff behind your decision (why you chose this approach over alternatives)'
+        );
+      }
+
+      if (wordCount < 25) {
+        improvements.push(
+          `Answer is too brief (${wordCount} words). Aim for 40–80 words covering context, action, and outcome.`
+        );
+      } else if (sentenceCount >= 3) {
+        strengths.push('Well-structured multi-part explanation');
+      }
+
+      const keyPoints = keyPointsRaw
+        .split('|')
+        .map((s) => s.trim())
+        .filter((s) => s && s !== 'N/A');
+      for (const kp of keyPoints) {
+        const kpWords = extractKeywords(kp);
+        const covered = kpWords.some((w) => ansTokens.has(w));
+        if (!covered && improvements.length < 3) {
+          improvements.push(`Consider addressing: ${kp}`);
+        }
+      }
+
+      if (strengths.length === 0) {
+        strengths.push('Attempted to respond in your own words');
+      }
+      if (improvements.length === 0) {
+        improvements.push('Consider mentioning edge cases, monitoring, or follow-up validation.');
+      }
+
       return {
-        score: 88,
-        strengths: ['Clear explanation of the problem context', 'Strong technical rationale for chosen solution with optimistic locking'],
-        improvements: ['Elaborate more on how you measured the business outcome', 'Mention monitoring tools like APM or logs used to verify resolution'],
+        score: finalScore,
+        strengths: strengths.slice(0, 3),
+        improvements: improvements.slice(0, 3),
       } as unknown as T;
     }
 
