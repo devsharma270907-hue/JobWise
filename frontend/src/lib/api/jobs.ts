@@ -1,5 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation } from '@tanstack/react-query';
 import { client } from './client';
+import { useAuth } from '../../auth/AuthProvider';
 
 export interface RecruiterInfo {
   name: string;
@@ -49,6 +50,37 @@ export interface JobListResponse {
     totalPages: number;
   };
 }
+
+export interface TailorJobResponse {
+  tailoredBullets: string[];
+  coverLetterDraft: string;
+  modelVersion: string;
+  generatedAt: string;
+}
+
+export const useTailorJob = () => {
+  const { refreshProfile } = useAuth();
+  return useMutation({
+    mutationFn: async ({
+      jobId,
+      resumeVersionId,
+      tone = 'concise',
+    }: {
+      jobId: string;
+      resumeVersionId: string;
+      tone?: 'concise' | 'detailed' | 'formal';
+    }) => {
+      const res = await client.post<{ success: boolean; data: TailorJobResponse }>(
+        `/jobs/${jobId}/tailor`,
+        { resumeVersionId, tone }
+      );
+      return res.data.data;
+    },
+    onSuccess: async () => {
+      await refreshProfile();
+    },
+  });
+};
 
 export const useJobs = (params?: { search?: string; remote?: boolean; page?: number; limit?: number }) => {
   return useQuery({

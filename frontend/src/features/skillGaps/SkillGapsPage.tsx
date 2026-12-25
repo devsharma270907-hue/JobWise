@@ -198,7 +198,7 @@ export const SkillGapsPage: React.FC = () => {
                       className="flex flex-col justify-between gap-3 py-4 first:pt-2 last:pb-0 sm:flex-row sm:items-center"
                     >
                       <div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-semibold text-[var(--text-main)]">
                             {gap.skill}
                           </span>
@@ -207,15 +207,36 @@ export const SkillGapsPage: React.FC = () => {
                               {gap.priority}
                             </span>
                           )}
+                          {typeof gap.frequency === 'number' && gap.frequency > 0 && (
+                            <span className="rounded bg-[var(--primary-light)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--primary)]">
+                              {gap.frequency}% role demand
+                            </span>
+                          )}
                         </div>
                         <p className="mt-1 flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
-                          <BookOpen size={12} />
-                          <span>
-                            {gap.resources?.[0]?.title ||
-                              gap.impact ||
-                              'Recommended for your target job matches'}
-                          </span>
+                          <BookOpen size={12} className="shrink-0" />
+                          {gap.resources?.[0]?.url ? (
+                            <a
+                              href={gap.resources[0].url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="hover:text-[var(--primary)] hover:underline"
+                            >
+                              {gap.resources[0].title}
+                            </a>
+                          ) : (
+                            <span>
+                              {gap.resources?.[0]?.title ||
+                                gap.impact ||
+                                'Recommended for your target job matches'}
+                            </span>
+                          )}
                         </p>
+                        {gap.impact && gap.resources?.[0]?.title && (
+                          <p className="mt-1 text-[11px] text-[var(--text-subtle)]">
+                            Project idea: {gap.impact}
+                          </p>
+                        )}
                       </div>
 
                       <button

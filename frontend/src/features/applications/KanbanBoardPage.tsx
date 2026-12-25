@@ -41,6 +41,7 @@ export const KanbanBoardPage: React.FC = () => {
   const addNoteMutation = useAddApplicationNote();
 
   const [selectedApp, setSelectedApp] = useState<Application | null>(null);
+  const [pendingDeleteApp, setPendingDeleteApp] = useState<Application | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [noteInput, setNoteInput] = useState('');
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -93,12 +94,13 @@ export const KanbanBoardPage: React.FC = () => {
     setNoteInput('');
   };
 
-  const handleDelete = async (appId: string) => {
-    if (window.confirm('Delete this application from your tracker?')) {
-      await deleteMutation.mutateAsync(appId);
-      if (selectedApp?._id === appId) {
-        setSelectedApp(null);
-      }
+  const handleConfirmDelete = async () => {
+    if (!pendingDeleteApp) return;
+    const appId = pendingDeleteApp._id;
+    await deleteMutation.mutateAsync(appId);
+    setPendingDeleteApp(null);
+    if (selectedApp?._id === appId) {
+      setSelectedApp(null);
     }
   };
 
@@ -269,7 +271,7 @@ export const KanbanBoardPage: React.FC = () => {
 
                           <button
                             type="button"
-                            onClick={() => handleDelete(app._id)}
+                            onClick={() => setPendingDeleteApp(app)}
                             aria-label="Delete application"
                             className="rounded p-1 text-[var(--text-subtle)] hover:text-[var(--danger)]"
                           >
@@ -382,7 +384,89 @@ export const KanbanBoardPage: React.FC = () => {
                   </button>
                 </form>
               </div>
+
+              {selectedApp.tailoredBullets && selectedApp.tailoredBullets.length > 0 && (
+                <div>
+                  <div className="mb-1.5 text-xs font-medium text-[var(--text-muted)]">
+                    Tailored Resume Bullets
+                  </div>
+                  <ul className="max-h-36 space-y-1.5 overflow-y-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] p-3 text-xs text-[var(--text-main)]">
+                    {selectedApp.tailoredBullets.map((b, idx) => (
+                      <li key={idx} className="flex items-start gap-2">
+                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--primary)]" />
+                        <span>{b}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {selectedApp.coverLetter && (
+                <div>
+                  <div className="mb-1.5 text-xs font-medium text-[var(--text-muted)]">
+                    Attached Cover Letter
+                  </div>
+                  <div className="max-h-36 overflow-y-auto whitespace-pre-line rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] p-3 text-xs text-[var(--text-muted)]">
+                    {selectedApp.coverLetter}
+                  </div>
+                </div>
+              )}
             </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Delete Application Confirmation Modal */}
+      <AnimatePresence>
+        {pendingDeleteApp && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            onClick={() => setPendingDeleteApp(null)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 px-4 backdrop-blur-xs"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.97, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.97, y: 8 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-sm rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-card)] p-6 shadow-2xl"
+            >
+              <h2 className="text-base font-semibold text-[var(--text-main)]">
+                Delete Application?
+              </h2>
+              <p className="mt-2 text-xs leading-relaxed text-[var(--text-muted)]">
+                Remove{' '}
+                <span className="font-semibold text-[var(--text-main)]">
+                  {pendingDeleteApp.jobTitle}
+                </span>{' '}
+                at{' '}
+                <span className="font-semibold text-[var(--text-main)]">
+                  {pendingDeleteApp.company}
+                </span>{' '}
+                from your tracker? This action cannot be undone.
+              </p>
+              <div className="mt-5 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPendingDeleteApp(null)}
+                  className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--text-main)]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={deleteMutation.isPending}
+                  onClick={handleConfirmDelete}
+                  className="rounded-md bg-[var(--danger)] px-3.5 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+                >
+                  {deleteMutation.isPending ? 'Deleting...' : 'Delete'}
+                </button>
+              </div>
             </motion.div>
           </motion.div>
         )}

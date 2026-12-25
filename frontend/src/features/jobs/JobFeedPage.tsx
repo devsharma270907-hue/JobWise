@@ -106,6 +106,7 @@ export const JobFeedPage: React.FC = () => {
   const handleTrack = async (item: EnrichedJobItem, status: 'saved' | 'applied') => {
     try {
       await createAppMutation.mutateAsync({
+        jobId: item.job._id,
         jobTitle: item.job.title,
         company: item.job.company,
         location: item.job.location,

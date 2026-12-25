@@ -73,11 +73,14 @@ export const useCreateApplication = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (payload: {
+      jobId?: string;
       jobTitle: string;
       company: string;
       location?: string;
       status?: string;
+      tailoredBullets?: string[];
       coverLetter?: string;
+      resumeVersionId?: string;
       followUpDate?: string;
     }) => {
       const res = await client.post('/applications', payload);

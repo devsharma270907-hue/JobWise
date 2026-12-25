@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { client } from './client';
 import { useAuth, type UserProfile } from '../../auth/AuthProvider';
 
@@ -12,6 +12,7 @@ export interface UpdateProfilePayload {
 }
 
 export const useUpdateProfile = () => {
+  const queryClient = useQueryClient();
   const { refreshProfile } = useAuth();
   return useMutation({
     mutationFn: async (payload: UpdateProfilePayload) => {
@@ -19,6 +20,8 @@ export const useUpdateProfile = () => {
       return res.data.data;
     },
     onSuccess: async () => {
+      queryClient.invalidateQueries({ queryKey: ['jobs'] });
+      queryClient.invalidateQueries({ queryKey: ['skill-gaps'] });
       await refreshProfile();
     },
   });

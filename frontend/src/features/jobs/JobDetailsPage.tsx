@@ -7,16 +7,21 @@ import {
   Bookmark,
   Check,
   CheckCircle2,
+  Copy,
   DollarSign,
   ExternalLink,
+  FileText,
+  Loader2,
   Mail,
   MapPin,
   MessageSquare,
+  Sparkles,
   XCircle,
 } from 'lucide-react';
-import { useJobs, type EnrichedJobItem } from '../../lib/api/jobs';
+import { useJobs, useTailorJob, type EnrichedJobItem, type TailorJobResponse } from '../../lib/api/jobs';
 import { useApplications, useCreateApplication } from '../../lib/api/applications';
 import { useGenerateInterview } from '../../lib/api/interviewPrep';
+import { useResumes } from '../../lib/api/resumes';
 import { PageTransition, ReadinessGauge, SkeletonBlock } from '../../components/ui/MotionPrimitives';
 import { CompanyAvatar } from '../../components/ui/CompanyAvatar';
 
@@ -28,9 +33,19 @@ export const JobDetailsPage: React.FC = () => {
 
   const { data: jobsResponse, isLoading } = useJobs({ limit: 50 });
   const { data: appData } = useApplications();
+  const { data: resumes = [] } = useResumes();
   const createAppMutation = useCreateApplication();
   const generateInterviewMutation = useGenerateInterview();
+  const tailorJobMutation = useTailorJob();
+
   const [notice, setNotice] = useState<string | null>(null);
+  const [selectedResumeId, setSelectedResumeId] = useState<string>('');
+  const [tone, setTone] = useState<'concise' | 'detailed' | 'formal'>('concise');
+  const [tailorResult, setTailorResult] = useState<TailorJobResponse | null>(null);
+  const [tailorError, setTailorError] = useState<string | null>(null);
+  const [copiedCover, setCopiedCover] = useState(false);
+
+  const activeResumeId = selectedResumeId || resumes[0]?._id || '';
 
   const item =
     stateItem || (jobsResponse?.data || []).find((j) => j.job._id === id);
@@ -47,10 +62,14 @@ export const JobDetailsPage: React.FC = () => {
     if (!item) return;
     try {
       await createAppMutation.mutateAsync({
+        jobId: item.job._id,
         jobTitle: item.job.title,
         company: item.job.company,
         location: item.job.location,
         status,
+        tailoredBullets: tailorResult?.tailoredBullets,
+        coverLetter: tailorResult?.coverLetterDraft,
+        resumeVersionId: activeResumeId || undefined,
       });
       setNotice(
         status === 'applied'
@@ -60,6 +79,31 @@ export const JobDetailsPage: React.FC = () => {
     } catch {
       setNotice('This role is already in your applications.');
     }
+  };
+
+  const handleTailor = async () => {
+    if (!item || !activeResumeId) return;
+    setTailorError(null);
+    try {
+      const res = await tailorJobMutation.mutateAsync({
+        jobId: item.job._id,
+        resumeVersionId: activeResumeId,
+        tone,
+      });
+      setTailorResult(res);
+    } catch (err: any) {
+      setTailorError(
+        err.response?.data?.error?.message ||
+          'Could not generate tailored materials right now. Please try again.'
+      );
+    }
+  };
+
+  const handleCopyCover = async () => {
+    if (!tailorResult?.coverLetterDraft) return;
+    await navigator.clipboard.writeText(tailorResult.coverLetterDraft);
+    setCopiedCover(true);
+    setTimeout(() => setCopiedCover(false), 2000);
   };
 
   const handlePrepInterview = async () => {
@@ -227,6 +271,165 @@ export const JobDetailsPage: React.FC = () => {
               </ul>
             </div>
           )}
+
+          {/* AI Tailor Resume & Cover Letter */}
+          <div className="card-surface p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Sparkles size={16} className="text-[var(--primary)]" />
+                <div>
+                  <h2 className="text-base font-semibold text-[var(--text-main)]">
+                    AI Tailor Resume & Cover Letter
+                  </h2>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Generate role-specific accomplishment bullets and a tailored cover letter before applying.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {resumes.length === 0 ? (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-[var(--border-subtle)] bg-[var(--bg-app)] p-4">
+                <div className="flex items-center gap-2.5 text-xs text-[var(--text-muted)]">
+                  <FileText size={16} className="text-[var(--text-subtle)]" />
+                  <span>Upload a resume first so AI can tailor your actual experience.</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate('/resume')}
+                  className="rounded-md bg-[var(--primary)] px-3 py-1.5 text-xs font-semibold text-[var(--primary-fg)] hover:bg-[var(--primary-hover)]"
+                >
+                  Upload Resume
+                </button>
+              </div>
+            ) : (
+              <div className="mt-4 space-y-4">
+                <div className="flex flex-wrap items-end gap-3">
+                  <div className="min-w-[200px] flex-1">
+                    <label className="mb-1 block text-[11px] font-medium text-[var(--text-muted)]">
+                      Base Resume
+                    </label>
+                    <select
+                      value={activeResumeId}
+                      onChange={(e) => setSelectedResumeId(e.target.value)}
+                      aria-label="Select resume to tailor"
+                      className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] px-3 py-2 text-xs text-[var(--text-main)] outline-none focus:border-[var(--primary)]"
+                    >
+                      {resumes.map((r) => (
+                        <option key={r._id} value={r._id}>
+                          {r.fileName} (ATS {r.score?.overall ?? 0}/100)
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="w-36">
+                    <label className="mb-1 block text-[11px] font-medium text-[var(--text-muted)]">
+                      Tone
+                    </label>
+                    <select
+                      value={tone}
+                      onChange={(e) => setTone(e.target.value as 'concise' | 'detailed' | 'formal')}
+                      aria-label="Select tailoring tone"
+                      className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] px-3 py-2 text-xs text-[var(--text-main)] outline-none focus:border-[var(--primary)]"
+                    >
+                      <option value="concise">Concise</option>
+                      <option value="detailed">Detailed</option>
+                      <option value="formal">Formal</option>
+                    </select>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={tailorJobMutation.isPending || !activeResumeId}
+                    onClick={handleTailor}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-[var(--primary-fg)] transition-colors hover:bg-[var(--primary-hover)] disabled:opacity-60"
+                  >
+                    {tailorJobMutation.isPending ? (
+                      <>
+                        <Loader2 size={13} className="animate-spin" />
+                        <span>Tailoring...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles size={13} />
+                        <span>{tailorResult ? 'Regenerate' : 'Tailor Materials'}</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                {tailorError && (
+                  <div className="rounded-lg border border-[var(--danger)]/40 bg-[var(--danger-light)] px-3 py-2 text-xs text-[var(--danger)]">
+                    {tailorError}
+                  </div>
+                )}
+
+                <AnimatePresence>
+                  {tailorResult && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 6 }}
+                      transition={{ duration: 0.2 }}
+                      className="space-y-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-app)] p-4"
+                    >
+                      {tailorResult.tailoredBullets.length > 0 && (
+                        <div>
+                          <div className="mb-2 text-xs font-semibold text-[var(--text-main)]">
+                            Tailored Resume Bullets
+                          </div>
+                          <ul className="space-y-1.5 text-xs leading-relaxed text-[var(--text-muted)]">
+                            {tailorResult.tailoredBullets.map((b, i) => (
+                              <li key={i} className="flex items-start gap-2">
+                                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--primary)]" />
+                                <span>{b}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {tailorResult.coverLetterDraft && (
+                        <div>
+                          <div className="mb-2 flex items-center justify-between">
+                            <span className="text-xs font-semibold text-[var(--text-main)]">
+                              Cover Letter Draft
+                            </span>
+                            <button
+                              type="button"
+                              onClick={handleCopyCover}
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--primary)] hover:underline"
+                            >
+                              {copiedCover ? <Check size={12} /> : <Copy size={12} />}
+                              <span>{copiedCover ? 'Copied' : 'Copy'}</span>
+                            </button>
+                          </div>
+                          <div className="max-h-56 overflow-y-auto whitespace-pre-line rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs leading-relaxed text-[var(--text-muted)]">
+                            {tailorResult.coverLetterDraft}
+                          </div>
+                        </div>
+                      )}
+
+                      {existingApp?.status !== 'applied' && (
+                        <div className="flex justify-end pt-1">
+                          <button
+                            type="button"
+                            disabled={createAppMutation.isPending}
+                            onClick={() => handleAction('applied')}
+                            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--success)] px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+                          >
+                            <span>Apply & Attach Tailored Materials</span>
+                            <ArrowUpRight size={14} />
+                          </button>
+                        </div>
+                      )}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Right Sidebar: Match & Recruiter */}

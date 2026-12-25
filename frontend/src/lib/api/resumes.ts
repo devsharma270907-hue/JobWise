@@ -75,6 +75,8 @@ export const useUploadResume = () => {
     },
     onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: ['resumes'] });
+      queryClient.invalidateQueries({ queryKey: ['jobs'] });
+      queryClient.invalidateQueries({ queryKey: ['skill-gaps'] });
       await refreshProfile();
     },
   });
@@ -82,13 +84,17 @@ export const useUploadResume = () => {
 
 export const useDeleteResume = () => {
   const queryClient = useQueryClient();
+  const { refreshProfile } = useAuth();
   return useMutation({
     mutationFn: async (id: string) => {
       const res = await client.delete(`/resumes/${id}`);
       return res.data;
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: ['resumes'] });
+      queryClient.invalidateQueries({ queryKey: ['jobs'] });
+      queryClient.invalidateQueries({ queryKey: ['skill-gaps'] });
+      await refreshProfile();
     },
   });
 };
