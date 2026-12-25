@@ -2,9 +2,11 @@ import { claudeClient } from './claudeClient.js';
 
 export interface GeneratedQuestion {
   id: string;
-  type: 'behavioral' | 'technical';
+  type: 'behavioral' | 'technical' | 'system-design';
   question: string;
   context: string;
+  expectedAnswer: string;
+  keyPoints: string[];
 }
 
 export interface AnswerEvaluation {
@@ -21,13 +23,14 @@ export class InterviewCoachService {
     userId?: string
   ): Promise<{ questions: GeneratedQuestion[]; modelVersion: string }> {
     const systemPrompt = `You are JobWise's expert AI Technical and Behavioral Interview Coach.
-Generate 4-5 focused, role-specific interview questions mapped strictly to the given job description and company context.
-Include both STAR-method behavioral scenarios and technical deep-dives.`;
+Generate 6 to 8 focused, role-specific interview questions mapped strictly to the given role, company, and job description/focus.
+Include technical deep-dives, system/architecture scenarios, and STAR-method behavioral questions.
+For EVERY question, provide a clear, well-structured expectedAnswer (a strong model answer the candidate can study) and 3-4 concise keyPoints.`;
 
-    const prompt = `Generate interview questions for:
+    const prompt = `Generate interview questions with expected answers for:
 Role: ${jobTitle}
 Company: ${company}
-Job Description:
+Job Description / Focus:
 """
 ${description}
 """
@@ -37,9 +40,11 @@ Return JSON format:
   "questions": [
     {
       "id": "q1",
-      "type": "behavioral" | "technical",
+      "type": "behavioral" | "technical" | "system-design",
       "question": string,
-      "context": string
+      "context": string,
+      "expectedAnswer": string,
+      "keyPoints": string[]
     }
   ]
 }`;

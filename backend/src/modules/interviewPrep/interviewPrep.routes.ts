@@ -38,4 +38,8 @@ router.get('/:id', (req, res, next) => {
   interviewPrepController.getSession(req, res, next);
 });
 
+router.delete('/:id', (req, res, next) => {
+  interviewPrepController.remove(req, res, next);
+});
+
 export const interviewPrepRoutes = router;

@@ -72,6 +72,20 @@ export class InterviewPrepController {
       next(error);
     }
   }
+
+  async remove(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) throw new AppError('Unauthorized', 401, 'UNAUTHORIZED');
+      await interviewPrepService.deleteSession(req.user._id, req.params.id as string);
+
+      res.status(200).json({
+        success: true,
+        data: { message: 'Interview session deleted' },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 export const interviewPrepController = new InterviewPrepController();

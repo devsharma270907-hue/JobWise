@@ -467,11 +467,14 @@ All error responses adhere to this structure:
   {
     "jobTitle": "Backend Engineer",
     "company": "Stripe",
-    "description": "Design high-reliability payment systems handling concurrent state updates.",
-    "experienceLevel": "mid"
+    "description": "Optional role focus or job description."
   }
   ```
-- **Success (201 Created):** Creates session with 5 behavioral and technical questions tailored to the job description.
+- **Success (201 Created):** Creates a session with 6–7 role-specific `technical`, `system-design`, and `behavioral` questions, each including `expectedAnswer` and `keyPoints`.
+
+#### `DELETE /api/v1/interview-prep/:id`
+- **Auth:** Bearer Token required (owner only)
+- **Success (200 OK):** Deletes the interview prep session.
 
 #### `POST /api/v1/interview-prep/:id/evaluate`
 - **Auth:** Bearer Token required

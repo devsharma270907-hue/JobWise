@@ -10,9 +10,11 @@ export interface IUserAnswer {
 
 export interface IPrepQuestion {
   id: string;
-  type: 'behavioral' | 'technical';
+  type: 'behavioral' | 'technical' | 'system-design';
   question: string;
   context: string;
+  expectedAnswer: string;
+  keyPoints: string[];
   userAnswers: IUserAnswer[];
 }
 
@@ -41,9 +43,11 @@ const userAnswerSchema = new Schema<IUserAnswer>(
 const prepQuestionSchema = new Schema<IPrepQuestion>(
   {
     id: { type: String, required: true },
-    type: { type: String, enum: ['behavioral', 'technical'], required: true },
+    type: { type: String, enum: ['behavioral', 'technical', 'system-design'], required: true },
     question: { type: String, required: true },
     context: { type: String, required: true },
+    expectedAnswer: { type: String, default: '' },
+    keyPoints: { type: [String], default: [] },
     userAnswers: { type: [userAnswerSchema], default: [] },
   },
   { _id: false }

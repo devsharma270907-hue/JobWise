@@ -26,6 +26,8 @@ export class InterviewPrepService {
         type: q.type,
         question: q.question,
         context: q.context,
+        expectedAnswer: q.expectedAnswer || '',
+        keyPoints: Array.isArray(q.keyPoints) ? q.keyPoints : [],
         userAnswers: [],
       })),
     });
@@ -76,6 +78,11 @@ export class InterviewPrepService {
 
   async listUserSessions(userId: string): Promise<IInterviewPrep[]> {
     return await InterviewPrepModel.find({ userId }).sort({ createdAt: -1 });
+  }
+
+  async deleteSession(userId: string, sessionId: string): Promise<void> {
+    const session = await assertOwnership(InterviewPrepModel, sessionId, userId);
+    await InterviewPrepModel.deleteOne({ _id: session._id, userId });
   }
 }
 

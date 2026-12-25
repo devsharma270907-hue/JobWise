@@ -373,24 +373,316 @@ class ClaudeClient {
       } as unknown as T;
     }
 
-    // 4. Interview Questions Generation
+    // 4. Interview Questions Generation (Role-aware 7-question bank with expected answers)
     if (lower.includes('interview') || lower.includes('generate interview questions')) {
-      return {
-        questions: [
+      const roleMatch = prompt.match(/Role:\s*(.+)/i);
+      const companyMatch = prompt.match(/Company:\s*(.+)/i);
+      const descMatch = prompt.match(/"""([\s\S]*?)"""/);
+      const role = roleMatch?.[1]?.trim() || 'Software Engineer';
+      const company = companyMatch?.[1]?.trim() || 'the company';
+      const desc = descMatch?.[1]?.trim() || '';
+      const combined = `${role} ${desc}`.toLowerCase();
+
+      const isFrontend = /frontend|front-end|react|ui|next|vue|angular|css|web/i.test(combined);
+      const isBackend = /backend|back-end|node|express|python|django|fastapi|java|go|api|database|sql|mongo/i.test(combined);
+      const isProduct = /product manager|pm\b|roadmap|growth|strategy/i.test(combined);
+      const isData = /data|ml|machine learning|ai\b|analytics|scientist|python|pandas/i.test(combined);
+      const isDevops = /devops|sre|cloud|aws|docker|kubernetes|ci\/cd|infra/i.test(combined);
+
+      const questions: Array<{
+        id: string;
+        type: 'technical' | 'system-design' | 'behavioral';
+        question: string;
+        context: string;
+        expectedAnswer: string;
+        keyPoints: string[];
+      }> = [];
+
+      if (isFrontend) {
+        questions.push(
           {
             id: 'q1',
             type: 'technical',
-            question: 'How do you handle race conditions or concurrent writes in a distributed MongoDB architecture?',
-            context: 'Assesses backend concurrency control and database design capability.',
+            question: `How do you diagnose and eliminate unnecessary re-renders and layout thrashing in a large React application for ${company}?`,
+            context: 'Evaluates React rendering lifecycle, memoization tradeoffs, and browser performance profiling.',
+            expectedAnswer:
+              'Start by recording a React DevTools Profiler trace and Chrome Performance flamegraph to locate slow commits rather than guessing. Common fixes include co-locating state closer to leaf components, splitting context providers so frequent updates do not re-render unrelated trees, memoizing expensive derived computations with useMemo, and stabilizing callback references only when passing to memoized children or effect dependencies. For large lists, use windowing/virtualization and defer non-urgent updates with startTransition.',
+            keyPoints: [
+              'Profile first with React DevTools Profiler & Chrome Performance tab',
+              'Co-locate state and split fast-changing context from static context',
+              'Virtualize long lists and avoid premature memoization overhead',
+            ],
           },
           {
             id: 'q2',
-            type: 'behavioral',
-            question: 'Tell me about a time you identified a critical production performance bottleneck. How did you diagnose and resolve it?',
-            context: 'STAR-method question assessing debugging methodology and composure under pressure.',
+            type: 'technical',
+            question: 'How would you implement resilient token refresh and race-condition-free API caching on the frontend?',
+            context: 'Tests HTTP client architecture, single-flight refresh queues, and state synchronization.',
+            expectedAnswer:
+              'Use an isolated refresh client without response interceptors to avoid infinite retry loops. When multiple concurrent requests fail with 401 TOKEN_EXPIRED, hold a single isRefreshing boolean and queue pending requests in a Promise array. Once the refresh call succeeds, resolve all queued promises with the new access token and replay them once. Store the short-lived access token in memory and keep the refresh token in an HttpOnly SameSite cookie.',
+            keyPoints: [
+              'Single-flight refresh queue prevents parallel /auth/refresh storms',
+              'In-memory access token + HttpOnly refresh cookie protects against XSS',
+              'Invalidate or clear client query cache on logout and account switch',
+            ],
           },
-        ],
-      } as unknown as T;
+          {
+            id: 'q3',
+            type: 'system-design',
+            question: `Design an accessible, keyboard-first Command Palette and filterable job board for ${role} candidates.`,
+            context: 'Assesses UI architecture, accessibility (ARIA), and latency targets.',
+            expectedAnswer:
+              'Separate keyboard event handling (Ctrl/Cmd+K, ArrowUp/Down, Enter, Escape) from rendering. Use debounced client filtering for cached items or server-side query params for large datasets, maintain an activeIndex state clamped to filtered length, and apply ARIA listbox/option attributes with focus trapping inside the modal. Keep visual transitions under 180ms and respect prefers-reduced-motion.',
+            keyPoints: [
+              'Keyboard navigation with clamped activeIndex and Escape/Enter support',
+              'Focus management, ARIA roles, and reduced-motion compliance',
+              'Debounced search with clear loading and empty states',
+            ],
+          }
+        );
+      } else if (isProduct) {
+        questions.push(
+          {
+            id: 'q1',
+            type: 'technical',
+            question: `How would you prioritize three competing roadmap initiatives at ${company} when engineering capacity only covers one?`,
+            context: 'Tests structured prioritization frameworks (RICE/ICE), impact estimation, and stakeholder alignment.',
+            expectedAnswer:
+              'Start by anchoring on the quarterly north-star metric (e.g. activation, retention, or ARR expansion). Score each initiative using RICE (Reach, Impact, Confidence, Effort) with engineering sizing, then explicitly surface strategic dependencies or risk-reduction items that pure scoring misses. Share the trade-off matrix transparently with design, engineering, and GTM leads so everyone sees what is deferred and why.',
+            keyPoints: [
+              'Tie prioritization directly to the company north-star metric',
+              'Combine RICE quantitative scoring with qualitative risk/dependency checks',
+              'Document what is explicitly de-scoped and the trigger to revisit it',
+            ],
+          },
+          {
+            id: 'q2',
+            type: 'system-design',
+            question: `You notice a 18% drop-off between onboarding step 2 and activation for ${company}'s core product. How do you investigate and fix it?`,
+            context: 'Assesses funnel analytics, hypothesis generation, and A/B experimentation.',
+            expectedAnswer:
+              'First segment the funnel by acquisition channel, device, and user persona to rule out tracking regressions or a single broken flow. Pair quantitative funnel/cohort drop-off data with 5–8 session replays and user interviews to identify the friction point. Form a clear hypothesis, ship a scoped experiment (e.g., progressive disclosure or pre-filled templates) with primary activation and guardrail metrics, and run until statistical significance.',
+            keyPoints: [
+              'Verify telemetry integrity and segment by cohort/device first',
+              'Combine quantitative funnel metrics with qualitative session replays',
+              'Define success metrics and guardrail metrics before launching an A/B test',
+            ],
+          },
+          {
+            id: 'q3',
+            type: 'technical',
+            question: 'How do you write product requirements so engineering and design move fast without ambiguity?',
+            context: 'Evaluates PRD clarity, edge-case thinking, and cross-functional execution.',
+            expectedAnswer:
+              'Keep PRDs concise and problem-first: state the user problem, measurable success criteria, non-goals, user flows, and edge/error/empty states. Bring engineering and design in during discovery before locking solutions, and break delivery into shippable vertical slices with feature flags.',
+            keyPoints: [
+              'Lead with problem statement, success metrics, and explicit non-goals',
+              'Specify loading, empty, permission, and error states upfront',
+              'Co-author technical feasibility early with engineering leads',
+            ],
+          }
+        );
+      } else if (isData) {
+        questions.push(
+          {
+            id: 'q1',
+            type: 'technical',
+            question: `How do you prevent data leakage and handle class imbalance when building a predictive model for ${company}?`,
+            context: 'Tests ML pipeline hygiene, cross-validation discipline, and evaluation metrics.',
+            expectedAnswer:
+              'Split train, validation, and test sets before any normalization, imputation, or feature selection so statistics never leak across splits. For time-series data, use time-based splits rather than random shuffling. For class imbalance, evaluate with PR-AUC, F1, or calibration curves instead of raw accuracy, and apply class weights or threshold tuning rather than blindly oversampling before splitting.',
+            keyPoints: [
+              'Fit scalers/encoders strictly inside training folds (Pipeline/ColumnTransformer)',
+              'Use Precision-Recall AUC and F1 instead of accuracy on imbalanced targets',
+              'Respect temporal ordering when splitting time-dependent data',
+            ],
+          },
+          {
+            id: 'q2',
+            type: 'system-design',
+            question: `Design an evaluation and monitoring pipeline for an LLM/ML feature in production at ${company}.`,
+            context: 'Evaluates offline/online evals, latency/cost budgets, and drift detection.',
+            expectedAnswer:
+              'Build a golden evaluation dataset covering edge cases and run automated regression checks on every prompt or model change. In production, log latency (p95), token cost per request, schema-validation failure rates, and user feedback signals. Set automated alerts for input feature drift or output quality degradation, and keep a deterministic fallback path.',
+            keyPoints: [
+              'Golden eval set for automated pre-deploy regression checks',
+              'Track p95 latency, token cost, and schema parse failures',
+              'Graceful fallback when model confidence or availability drops',
+            ],
+          },
+          {
+            id: 'q3',
+            type: 'technical',
+            question: 'Explain the tradeoff between precision and recall in a real-world ranking or recommendation system.',
+            context: 'Tests metric selection tied to product cost of false positives vs false negatives.',
+            expectedAnswer:
+              'High precision minimizes false positives (good when surfacing a small top-K list where bad recommendations erode trust). High recall minimizes false negatives (critical in fraud, safety, or first-stage candidate retrieval). In two-stage ranking, optimize recall in candidate generation and precision/NDCG in the final re-ranker.',
+            keyPoints: [
+              'Connect precision vs recall directly to user/business cost of errors',
+              'Use high-recall retrieval followed by high-precision re-ranking',
+            ],
+          }
+        );
+      } else if (isDevops) {
+        questions.push(
+          {
+            id: 'q1',
+            type: 'technical',
+            question: `How do you design a zero-downtime CI/CD deployment and rollback strategy for ${company}'s production services?`,
+            context: 'Evaluates deployment safety, health probes, and database migration discipline.',
+            expectedAnswer:
+              'Use immutable container images with automated build, lint, typecheck, and integration gates in CI. Deploy via rolling updates or blue/green swaps gated by /health (liveness) and /ready (database/dependency readiness) probes. Keep database schema changes backward-compatible (expand-and-contract) so an instant rollback to the previous image never breaks on new columns.',
+            keyPoints: [
+              'Gate traffic cutover on /ready dependency checks',
+              'Keep DB migrations backward-compatible for safe instant rollbacks',
+              'Use immutable versioned artifacts and automated smoke checks',
+            ],
+          },
+          {
+            id: 'q2',
+            type: 'system-design',
+            question: 'How would you isolate and debug a sudden p99 latency spike in a containerized API cluster?',
+            context: 'Assesses observability (metrics, logs, traces) and systematic triage.',
+            expectedAnswer:
+              'Correlate deployment events and traffic spikes against CPU/memory saturation, connection pool exhaustion, and downstream DB/API latency using distributed traces and structured logs. Check whether retries from clients or upstream services are amplifying load (retry storms), apply circuit breakers or rate limiting to shed excess load, and verify slow queries with EXPLAIN.',
+            keyPoints: [
+              'Check recent deploys, connection pools, and downstream dependency p99',
+              'Watch for retry amplification and missing timeouts',
+              'Use structured correlation IDs across services',
+            ],
+          },
+          {
+            id: 'q3',
+            type: 'technical',
+            question: 'How do you manage secrets, least-privilege IAM, and environment configuration across staging and production?',
+            context: 'Tests cloud security hygiene and secret rotation.',
+            expectedAnswer:
+              'Never commit secrets to Git; inject them via platform secret managers or environment stores with strict schema validation on startup (fail fast if missing). Scope IAM roles and DB users to least privilege per service, rotate keys periodically, and separate staging and production credentials.',
+            keyPoints: [
+              'Fail-fast startup validation (e.g. Zod) on required secrets',
+              'Least-privilege IAM and strict staging/production isolation',
+            ],
+          }
+        );
+      } else {
+        // Backend / Full-Stack / General Software Engineering (default)
+        questions.push(
+          {
+            id: 'q1',
+            type: 'technical',
+            question: `How do you handle race conditions, idempotency, and concurrent writes in a Node.js + MongoDB backend for ${company}?`,
+            context: 'Assesses backend concurrency control, atomic database operations, and API idempotency.',
+            expectedAnswer:
+              'Avoid read-modify-write races by using atomic MongoDB operators ($inc, $set, findOneAndUpdate with conditions) or optimistic concurrency control via document version keys (__v). For mutating API endpoints such as payments or application creation, enforce unique compound indexes (e.g., userId + jobId) and idempotency keys so duplicate retries return the existing record or a clean 409 Conflict instead of creating duplicates.',
+            keyPoints: [
+              'Use atomic updates ($inc, findOneAndUpdate) instead of read-then-save',
+              'Enforce unique compound indexes and idempotency keys on writes',
+              'Handle VersionError or duplicate key error (11000) gracefully',
+            ],
+          },
+          {
+            id: 'q2',
+            type: 'technical',
+            question: `How do you design REST API validation, authentication, and rate limiting for a multi-tenant ${role} platform?`,
+            context: 'Tests Express/API security middleware ordering, Zod validation, and JWT lifecycle.',
+            expectedAnswer:
+              'Validate all incoming req.body, req.query, and req.params at the route boundary with strict schemas (e.g., Zod) before controllers run. Enforce ownership checks on every resource query (filtering by userId from the verified JWT, never trusting client-supplied IDs). Use short-lived access tokens with rotating HttpOnly refresh cookies, and mount /health and /ready probes before global and strict auth rate limiters.',
+            keyPoints: [
+              'Strict schema validation at route boundaries + NoSQL sanitization',
+              'Derive userId from verified JWT and enforce resource ownership',
+              'Short-lived access tokens + refresh rotation + tiered rate limiting',
+            ],
+          },
+          {
+            id: 'q3',
+            type: 'system-design',
+            question: `Design a scalable job-matching and application-tracking service for ${company} that stays fast as data grows.`,
+            context: 'Evaluates indexing strategy, pagination, caching, and separation of concerns.',
+            expectedAnswer:
+              'Index high-frequency filter fields (userId, status, skills, createdAt) and enforce cursor or bounded page/limit pagination on list endpoints. Compute skill-fit scores deterministically from normalized skill sets with optional async semantic enrichment so feed responses stay under 100ms. Isolate AI calls behind a budget/rate-limit middleware with deterministic fallbacks when external LLM quotas or latencies degrade.',
+            keyPoints: [
+              'Compound indexes on (userId, isDeleted, status) and bounded pagination',
+              'Fast deterministic scoring with async/fallback AI enrichment',
+              'Per-user AI token budget enforcement and graceful degradation',
+            ],
+          }
+        );
+      }
+
+      // Add shared backend/engineering + behavioral questions so every session has 7 rich questions
+      if (isBackend && !isFrontend) {
+        questions.push({
+          id: 'q4',
+          type: 'technical',
+          question: 'How do you diagnose and fix slow database queries and N+1 query patterns in production?',
+          context: 'Tests query profiling, indexing, and batching.',
+          expectedAnswer:
+            'Inspect query execution plans with explain("executionStats") to verify index usage (IXSCAN vs COLLSCAN) and examine docsExamined vs nReturned. Replace per-item loops with single $in queries, aggregation pipelines, or Promise.all batches, and add compound indexes matching equality-sort-range order.',
+          keyPoints: [
+            'Check explain() for COLLSCAN and high docsExamined ratios',
+            'Eliminate N+1 loops using $in / aggregation / Promise.all',
+            'Design compound indexes following Equality-Sort-Range',
+          ],
+        });
+      } else {
+        questions.push({
+          id: 'q4',
+          type: 'technical',
+          question: `What are the key engineering quality gates you enforce before shipping a feature for ${role} at ${company}?`,
+          context: 'Assesses testing strategy, type safety, observability, and error handling.',
+          expectedAnswer:
+            'Enforce strict TypeScript compilation and linting in CI, automated integration tests covering happy paths and error/auth edge cases (400, 401, 404, 409), structured logging with sensitive-field redaction, and explicit loading/empty/error states in the UI.',
+          keyPoints: [
+            'Zero-warning lint + strict TypeScript + integration tests for edge cases',
+            'Structured error handling with redacted logs',
+            'Complete UI coverage for loading, empty, and failure states',
+          ],
+        });
+      }
+
+      questions.push(
+        {
+          id: 'q5',
+          type: 'behavioral',
+          question: `Tell me about a time you handled a difficult technical or product tradeoff under tight deadlines.`,
+          context: 'STAR-method question assessing pragmatic judgment, scope negotiation, and ownership.',
+          expectedAnswer:
+            'Situation: Two weeks before a major customer demo, our team had to deliver real-time dashboard updates. Task: Ship reliably on time without introducing brittle infrastructure. Action: I proposed shipping optimistic UI updates with a clean polling fallback behind a feature flag instead of building full WebSocket clustering from scratch, and documented the follow-up migration path. Result: We hit the launch deadline with 0 P1 bugs and cut implementation time by 65%.',
+          keyPoints: [
+            'Structure clearly with Situation, Task, Action, and Result (STAR)',
+            'Explain why you rejected the alternative and how you managed risk',
+            'Quantify the outcome (time saved, latency, reliability, or adoption)',
+          ],
+        },
+        {
+          id: 'q6',
+          type: 'behavioral',
+          question: 'Describe a critical production bug or performance bottleneck you diagnosed. How did you resolve it and prevent recurrence?',
+          context: 'Tests root-cause debugging methodology, composure under pressure, and post-mortem rigor.',
+          expectedAnswer:
+            'Situation: Production users experienced intermittent 500s after a deployment. Task: Restore service quickly and find the root cause. Action: I checked structured logs and reproduced the issue locally, discovering an unawaited async edge case under concurrent requests. I shipped a targeted fix with a regression test, verified recovery via /ready and error metrics, and added a CI check. Result: Error rate dropped back to 0% within 20 minutes and never recurred.',
+          keyPoints: [
+            'Focus on telemetry/reproduction steps rather than guessing',
+            'State the immediate mitigation and the long-term regression test',
+            'Highlight blameless post-mortem improvements',
+          ],
+        },
+        {
+          id: 'q7',
+          type: 'behavioral',
+          question: `Why ${company}, and how does your experience prepare you to succeed as a ${role} in the first 90 days?`,
+          context: 'Assesses role motivation, domain preparation, and 30-60-90 day clarity.',
+          expectedAnswer:
+            `Connect two specific strengths from your past work directly to ${company}'s product challenges. Outline a crisp 30-60-90 day plan: first 30 days learning the codebase, telemetry, and customer pain points while shipping small fixes; days 31–60 owning an end-to-end feature or reliability improvement; days 61–90 driving measurable impact and mentoring or improving team tooling.`,
+          keyPoints: [
+            'Tie your concrete past achievements to the role requirements',
+            'Present a realistic 30-60-90 day ramp-up plan',
+            'Show genuine familiarity with the company product and users',
+          ],
+        }
+      );
+
+      return { questions } as unknown as T;
     }
 
     // 5. Career Assistant Chat

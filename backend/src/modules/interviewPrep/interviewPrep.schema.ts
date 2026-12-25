@@ -2,9 +2,17 @@ import { z } from 'zod';
 
 export const generateInterviewPrepSchema = z.object({
   jobId: z.string().optional(),
-  jobTitle: z.string().min(1, 'jobTitle is required'),
-  company: z.string().min(1, 'company is required'),
-  description: z.string().min(10, 'job description is required'),
+  jobTitle: z.string().trim().min(1, 'jobTitle is required'),
+  company: z.string().trim().min(1, 'company is required'),
+  description: z
+    .string()
+    .trim()
+    .optional()
+    .transform((val) =>
+      val && val.length >= 3
+        ? val
+        : 'Role-specific technical, architecture, and behavioral interview preparation.'
+    ),
 });
 
 export const evaluateInterviewAnswerSchema = z.object({
