@@ -6,9 +6,9 @@ export const PageTransition: React.FC<{ children: React.ReactNode; className?: s
   className = '',
 }) => (
   <motion.div
-    initial={{ opacity: 0, y: 5 }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+    initial={{ opacity: 0, y: 8, scale: 0.99 }}
+    animate={{ opacity: 1, y: 0, scale: 1 }}
+    transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
     className={className}
   >
     {children}
@@ -83,9 +83,10 @@ export const SpotlightCard: React.FC<{
       onClick={onClick}
       onMouseMove={handleMouseMove}
       onMouseLeave={() => setCoords((prev) => ({ ...prev, visible: false }))}
-      whileHover={{ y: -2 }}
+      whileHover={{ y: -3, scale: 1.012 }}
+      whileTap={onClick ? { scale: 0.99 } : undefined}
       transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-      className={`card-surface relative overflow-hidden ${onClick ? 'cursor-pointer' : ''} ${className}`}
+      className={`card-surface relative overflow-hidden transition-shadow duration-200 hover:border-[var(--primary)]/35 hover:shadow-[0_14px_34px_-14px_rgba(255,112,67,0.22)] ${onClick ? 'cursor-pointer' : ''} ${className}`}
     >
       <div
         aria-hidden="true"

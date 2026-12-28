@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight,
   Briefcase,
@@ -25,9 +25,14 @@ import {
   ReadinessGauge,
   SkeletonBlock,
   SpotlightCard,
-  StaggerGroup,
-  StaggerItem,
 } from '../../components/ui/MotionPrimitives';
+
+const POP_SPRING = {
+  type: 'spring' as const,
+  stiffness: 320,
+  damping: 26,
+  mass: 0.85,
+};
 import { CompanyAvatar } from '../../components/ui/CompanyAvatar';
 
 const STAGE_STYLE: Record<string, { label: string; color: string }> = {
@@ -41,7 +46,17 @@ const STAGE_STYLE: Record<string, { label: string; color: string }> = {
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const prefersReduced = useReducedMotion();
   const { data: appData, isLoading: appsLoading } = useApplications();
+
+  const popIn = (delay: number) =>
+    prefersReduced
+      ? {}
+      : {
+          initial: { opacity: 0, scale: 0.94, y: 14 },
+          animate: { opacity: 1, scale: 1, y: 0 },
+          transition: { ...POP_SPRING, delay },
+        };
   const { data: jobsResponse, isLoading: jobsLoading } = useJobs({ limit: 4 });
   const { data: resumes = [], isLoading: resumesLoading } = useResumes();
   const { data: interviewSessions = [] } = useInterviewSessions();
@@ -142,23 +157,30 @@ export const DashboardPage: React.FC = () => {
       {/* Welcome Header */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-6">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-muted)]">
+          <motion.div
+            {...popIn(0.03)}
+            className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-muted)]"
+          >
             <span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)]" />
             <span>Career Readiness: {careerReadiness}%</span>
-          </div>
-          <h1 className="mt-2.5 text-2xl font-semibold tracking-tight text-[var(--text-main)] sm:text-3xl">
+          </motion.div>
+          <motion.h1
+            {...popIn(0.07)}
+            className="mt-2.5 text-2xl font-semibold tracking-tight text-[var(--text-main)] sm:text-3xl"
+          >
             Good to see you, {firstName}
-          </h1>
-          <p className="mt-1 text-sm text-[var(--text-muted)]">
+          </motion.h1>
+          <motion.p {...popIn(0.1)} className="mt-1 text-sm text-[var(--text-muted)]">
             {totalApplications > 0
               ? `You are tracking ${totalApplications} applications across your active search.`
               : 'Your workspace is fresh. Browse available openings or upload your resume to unlock personalized match scores.'}
-          </p>
+          </motion.p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <motion.div {...popIn(0.12)} className="flex flex-wrap items-center gap-2.5">
           <motion.button
-            whileTap={{ scale: 0.98 }}
+            whileHover={prefersReduced ? undefined : { y: -1 }}
+            whileTap={prefersReduced ? undefined : { scale: 0.98 }}
             type="button"
             onClick={() => navigate('/resume')}
             className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--text-main)] transition-colors hover:border-[var(--border-strong)]"
@@ -167,7 +189,8 @@ export const DashboardPage: React.FC = () => {
             <span>{activeResume ? 'Update Resume' : 'Upload Resume'}</span>
           </motion.button>
           <motion.button
-            whileTap={{ scale: 0.98 }}
+            whileHover={prefersReduced ? undefined : { y: -1 }}
+            whileTap={prefersReduced ? undefined : { scale: 0.98 }}
             type="button"
             onClick={() => navigate('/jobs')}
             className="inline-flex items-center gap-1.5 rounded-md bg-[var(--primary)] px-3.5 py-2 text-xs font-semibold text-[var(--primary-fg)] transition-colors hover:bg-[var(--primary-hover)]"
@@ -175,7 +198,7 @@ export const DashboardPage: React.FC = () => {
             <Briefcase size={14} />
             <span>Find Jobs</span>
           </motion.button>
-        </div>
+        </motion.div>
       </div>
 
       {/* KPI Grid */}
@@ -187,16 +210,16 @@ export const DashboardPage: React.FC = () => {
           <SkeletonBlock className="h-32" />
         </div>
       ) : (
-        <StaggerGroup className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StaggerItem>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <motion.div {...popIn(0.14)}>
             <SpotlightCard
               onClick={() => navigate('/profile')}
-              className="p-5"
+              className="group p-5"
             >
               <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#FF7043] to-transparent" />
               <div className="flex items-center justify-between text-xs font-medium text-[var(--text-muted)]">
                 <span>Profile Completion</span>
-                <span className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-app)] text-[var(--primary)]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-app)] text-[var(--primary)] transition-transform duration-200 group-hover:scale-110">
                   <UserCheck size={14} />
                 </span>
               </div>
@@ -207,22 +230,22 @@ export const DashboardPage: React.FC = () => {
                 <motion.div
                   initial={{ width: 0 }}
                   animate={{ width: `${profileCompletion}%` }}
-                  transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: 0.65, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
                   className="h-full rounded-full bg-[var(--primary)]"
                 />
               </div>
             </SpotlightCard>
-          </StaggerItem>
+          </motion.div>
 
-          <StaggerItem>
+          <motion.div {...popIn(0.18)}>
             <SpotlightCard
               onClick={() => navigate('/resume')}
-              className="p-5"
+              className="group p-5"
             >
               <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#22C55E] to-transparent" />
               <div className="flex items-center justify-between text-xs font-medium text-[var(--text-muted)]">
                 <span>Resume ATS Score</span>
-                <span className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-app)] text-[#22C55E]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-app)] text-[#22C55E] transition-transform duration-200 group-hover:scale-110">
                   <FileText size={14} />
                 </span>
               </div>
@@ -233,17 +256,17 @@ export const DashboardPage: React.FC = () => {
                 {activeResume ? activeResume.fileName : 'Upload PDF or DOCX to audit'}
               </p>
             </SpotlightCard>
-          </StaggerItem>
+          </motion.div>
 
-          <StaggerItem>
+          <motion.div {...popIn(0.22)}>
             <SpotlightCard
               onClick={() => navigate('/applications')}
-              className="p-5"
+              className="group p-5"
             >
               <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#38BDF8] to-transparent" />
               <div className="flex items-center justify-between text-xs font-medium text-[var(--text-muted)]">
                 <span>Total Applications</span>
-                <span className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-app)] text-[#38BDF8]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-app)] text-[#38BDF8] transition-transform duration-200 group-hover:scale-110">
                   <TrendingUp size={14} />
                 </span>
               </div>
@@ -254,17 +277,17 @@ export const DashboardPage: React.FC = () => {
                 {counts.applied || 0} applied · {counts.offer || 0} selected
               </p>
             </SpotlightCard>
-          </StaggerItem>
+          </motion.div>
 
-          <StaggerItem>
+          <motion.div {...popIn(0.26)}>
             <SpotlightCard
               onClick={() => navigate('/applications')}
-              className="p-5"
+              className="group p-5"
             >
               <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#F59E0B] to-transparent" />
               <div className="flex items-center justify-between text-xs font-medium text-[var(--text-muted)]">
                 <span>Interviews Scheduled</span>
-                <span className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-app)] text-[#F59E0B]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-app)] text-[#F59E0B] transition-transform duration-200 group-hover:scale-110">
                   <CalendarCheck2 size={14} />
                 </span>
               </div>
@@ -275,13 +298,13 @@ export const DashboardPage: React.FC = () => {
                 {interviewsScheduled > 0 ? 'Practice in Mock Interviews' : 'No active loops yet'}
               </p>
             </SpotlightCard>
-          </StaggerItem>
-        </StaggerGroup>
+          </motion.div>
+        </div>
       )}
 
       {/* Middle Row: Interactive Application Progress + Activity Timeline */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="card-surface p-6 lg:col-span-7">
+        <motion.div {...popIn(0.3)} className="card-surface p-6 lg:col-span-7">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-base font-semibold text-[var(--text-main)]">
@@ -302,7 +325,7 @@ export const DashboardPage: React.FC = () => {
           </div>
 
           <div className="mt-7 grid grid-cols-5 items-end gap-3 pt-4">
-            {progressStages.map((stage) => {
+            {progressStages.map((stage, idx) => {
               const heightPct =
                 stage.count === 0 ? 8 : Math.max(18, Math.round((stage.count / maxStageCount) * 100));
               const sharePct =
@@ -316,23 +339,46 @@ export const DashboardPage: React.FC = () => {
                   onMouseLeave={() => setHoveredStage(null)}
                   className="relative flex flex-col items-center gap-2.5"
                 >
-                  {isHovered && (
-                    <div className="absolute -top-9 z-10 whitespace-nowrap rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 py-1 text-[10px] font-medium text-[var(--text-main)] shadow-lg">
-                      {stage.count} ({sharePct}%)
-                    </div>
-                  )}
+                  <AnimatePresence>
+                    {isHovered && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 4, scale: 0.94 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 4, scale: 0.94 }}
+                        transition={{ duration: 0.14 }}
+                        className="absolute -top-9 z-10 whitespace-nowrap rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1 text-[10px] font-medium text-[var(--text-main)] shadow-lg"
+                      >
+                        {stage.count} ({sharePct}%)
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
 
-                  <span className="font-mono text-xs font-semibold tabular-nums text-[var(--text-main)]">
+                  <motion.span
+                    initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.3, delay: 0.36 + idx * 0.05 }}
+                    className="font-mono text-xs font-semibold tabular-nums text-[var(--text-main)]"
+                  >
                     {stage.count}
-                  </span>
+                  </motion.span>
 
-                  <div className="flex h-36 w-full items-end justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-app)] p-2">
+                  <div
+                    className={`flex h-36 w-full items-end justify-center rounded-md border bg-[var(--bg-app)] p-2 transition-colors duration-200 ${
+                      isHovered ? 'border-[var(--primary)]/45' : 'border-[var(--border-subtle)]'
+                    }`}
+                  >
                     <motion.div
                       initial={{ height: 0 }}
                       animate={{ height: `${heightPct}%` }}
-                      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                      className="w-full max-w-[38px] rounded-sm"
+                      transition={{
+                        duration: 0.58,
+                        delay: 0.32 + idx * 0.05,
+                        ease: [0.22, 1, 0.36, 1],
+                      }}
+                      className="w-full max-w-[38px] rounded-sm transition-transform duration-200"
                       style={{
+                        transform: isHovered ? 'scaleY(1.03)' : 'scaleY(1)',
+                        transformOrigin: 'bottom',
                         background:
                           stage.count === 0
                             ? 'var(--border-subtle)'
@@ -341,17 +387,24 @@ export const DashboardPage: React.FC = () => {
                     />
                   </div>
 
-                  <span className="text-center text-[11px] font-medium text-[var(--text-muted)]">
+                  <motion.span
+                    initial={prefersReduced ? { opacity: 1 } : { opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.3, delay: 0.38 + idx * 0.05 }}
+                    className={`text-center text-[11px] font-medium transition-colors ${
+                      isHovered ? 'text-[var(--text-main)]' : 'text-[var(--text-muted)]'
+                    }`}
+                  >
                     {stage.label}
-                  </span>
+                  </motion.span>
                 </div>
               );
             })}
           </div>
-        </div>
+        </motion.div>
 
         {/* Activity Timeline */}
-        <div className="card-surface flex flex-col p-6 lg:col-span-5">
+        <motion.div {...popIn(0.34)} className="card-surface flex flex-col p-6 lg:col-span-5">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-base font-semibold text-[var(--text-main)]">Recent Activity</h2>
@@ -363,22 +416,33 @@ export const DashboardPage: React.FC = () => {
 
           {recentActivity.length > 0 ? (
             <div className="relative mt-5 space-y-4 pl-5 before:absolute before:top-2 before:bottom-2 before:left-[7px] before:w-px before:bg-[var(--border-subtle)]">
-              {recentActivity.map((app) => {
+              {recentActivity.map((app, idx) => {
                 const meta = STAGE_STYLE[app.status] || { label: app.status, color: '#92939B' };
                 return (
-                  <div
+                  <motion.div
                     key={app._id}
+                    initial={prefersReduced ? { opacity: 1 } : { opacity: 0, x: -8 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{
+                      duration: 0.3,
+                      delay: 0.36 + idx * 0.05,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    whileHover={prefersReduced ? undefined : { x: 2, y: -1 }}
                     onClick={() => navigate('/applications')}
                     className="group relative flex cursor-pointer items-center justify-between gap-3 rounded-lg p-1.5 transition-colors hover:bg-[var(--bg-app)]"
                   >
-                    <span
+                    <motion.span
+                      initial={prefersReduced ? { scale: 1 } : { scale: 0 }}
+                      animate={{ scale: 1 }}
+                      transition={{ duration: 0.25, delay: 0.38 + idx * 0.05 }}
                       className="absolute -left-[17px] h-2.5 w-2.5 rounded-full ring-4 ring-[var(--bg-surface-card)]"
                       style={{ backgroundColor: meta.color }}
                     />
                     <div className="flex min-w-0 items-center gap-2.5">
                       <CompanyAvatar company={app.company} size="sm" />
                       <div className="min-w-0">
-                        <div className="truncate text-xs font-semibold text-[var(--text-main)] group-hover:text-[var(--primary)]">
+                        <div className="truncate text-xs font-semibold text-[var(--text-main)] transition-colors group-hover:text-[var(--primary)]">
                           {app.jobTitle}
                         </div>
                         <div className="truncate text-[11px] text-[var(--text-muted)]">
@@ -386,7 +450,10 @@ export const DashboardPage: React.FC = () => {
                         </div>
                       </div>
                     </div>
-                    <span
+                    <motion.span
+                      initial={prefersReduced ? { opacity: 1 } : { opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ duration: 0.25, delay: 0.4 + idx * 0.05 }}
                       className="shrink-0 rounded border px-2 py-0.5 text-[10px] font-medium"
                       style={{
                         color: meta.color,
@@ -395,8 +462,8 @@ export const DashboardPage: React.FC = () => {
                       }}
                     >
                       {meta.label}
-                    </span>
-                  </div>
+                    </motion.span>
+                  </motion.div>
                 );
               })}
             </div>
@@ -411,11 +478,11 @@ export const DashboardPage: React.FC = () => {
               </p>
             </div>
           )}
-        </div>
+        </motion.div>
       </div>
 
       {/* Career Progress Overview */}
-      <div className="card-surface p-6">
+      <motion.div {...popIn(0.38)} className="card-surface p-6">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
           <div>
             <div className="flex items-center gap-2">
@@ -517,10 +584,10 @@ export const DashboardPage: React.FC = () => {
             </div>
           </div>
         )}
-      </div>
+      </motion.div>
 
       {/* Recommended Jobs */}
-      <div className="card-surface p-6">
+      <motion.div {...popIn(0.42)} className="card-surface p-6">
         <div className="flex items-center justify-between gap-4">
           <div>
             <h2 className="text-base font-semibold text-[var(--text-main)]">Recommended Jobs</h2>
@@ -593,7 +660,7 @@ export const DashboardPage: React.FC = () => {
             </p>
           </div>
         )}
-      </div>
+      </motion.div>
     </PageTransition>
   );
 };

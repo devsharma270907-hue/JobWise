@@ -91,20 +91,27 @@ export const AICareerAssistant: React.FC<AICareerAssistantProps> = ({
 
   return (
     <>
-      {!open && (
-        <motion.button
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          whileHover={{ y: -2 }}
-          whileTap={{ scale: 0.97 }}
-          type="button"
-          onClick={() => onOpenChange(true)}
-          className="fixed right-5 bottom-5 z-40 inline-flex items-center gap-2 rounded-full border border-[var(--primary)]/40 bg-[var(--bg-surface-card)] px-4 py-2.5 text-xs font-semibold text-[var(--text-main)] shadow-xl transition-colors hover:border-[var(--primary)]"
-        >
-          <Sparkles size={14} className="text-[var(--primary)]" />
-          <span>AI Career Assistant</span>
-        </motion.button>
-      )}
+      <AnimatePresence>
+        {!open && (
+          <motion.button
+            initial={{ opacity: 0, scale: 0.9, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.9, y: 8 }}
+            transition={{ type: 'spring', stiffness: 320, damping: 24, delay: 0.38 }}
+            whileHover={{ y: -2, scale: 1.02 }}
+            whileTap={{ scale: 0.97 }}
+            type="button"
+            onClick={() => onOpenChange(true)}
+            className="group fixed right-5 bottom-5 z-40 inline-flex items-center gap-2 rounded-full border border-[var(--primary)]/45 bg-[var(--bg-surface-card)]/95 px-4 py-2.5 text-xs font-semibold text-[var(--text-main)] shadow-[0_12px_32px_-8px_rgba(255,112,67,0.35)] backdrop-blur-md transition-colors hover:border-[var(--primary)] hover:bg-[var(--bg-surface)]"
+          >
+            <Sparkles
+              size={14}
+              className="text-[var(--primary)] transition-transform duration-200 group-hover:rotate-12 group-hover:scale-110"
+            />
+            <span>AI Career Assistant</span>
+          </motion.button>
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {open && (
