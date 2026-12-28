@@ -10,6 +10,7 @@ import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { routeLoaders } from './lib/routePrefetch';
 
 import { LandingPage } from './features/landing/LandingPage';
+import { AuthShell } from './features/auth/AuthShell';
 import { LoginPage } from './features/auth/LoginPage';
 import { RegisterPage } from './features/auth/RegisterPage';
 
@@ -62,8 +63,10 @@ export const App: React.FC = () => {
               <Routes>
                 {/* Public Landing & Auth Routes */}
                 <Route path="/" element={<LandingPage />} />
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/register" element={<RegisterPage />} />
+                <Route element={<AuthShell />}>
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/register" element={<RegisterPage />} />
+                </Route>
 
                 {/* Authenticated Application Shell */}
                 <Route
