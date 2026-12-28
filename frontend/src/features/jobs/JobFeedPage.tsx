@@ -24,6 +24,7 @@ export const JobFeedPage: React.FC = () => {
   const [experienceFilter, setExperienceFilter] = useState('all');
   const [jobTypeFilter, setJobTypeFilter] = useState('all');
   const [salaryFilter, setSalaryFilter] = useState('all');
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [feedbackBanner, setFeedbackBanner] = useState<string | null>(null);
 
   const { data: jobsResponse, isLoading, isError, refetch } = useJobs({ limit: 50 });
@@ -161,21 +162,40 @@ export const JobFeedPage: React.FC = () => {
 
       {/* Search & Filters */}
       <div className="card-surface space-y-3 p-4">
-        <div className="relative">
-          <Search
-            size={15}
-            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[var(--text-subtle)]"
-          />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by title, company, or skill (e.g. React, Stripe, Python)..."
-            className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] py-2.5 pr-4 pl-10 text-sm text-[var(--text-main)] outline-none transition-colors placeholder:text-[var(--text-subtle)] focus:border-[var(--primary)]"
-          />
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <Search
+              size={15}
+              className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[var(--text-subtle)]"
+            />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by title, company, or skill..."
+              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] py-2.5 pr-4 pl-10 text-base text-[var(--text-main)] outline-none transition-colors placeholder:text-[var(--text-subtle)] focus:border-[var(--primary)] sm:text-sm"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setMobileFiltersOpen((prev) => !prev)}
+            className={`inline-flex h-[44px] shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors md:hidden ${
+              mobileFiltersOpen || hasActiveFilters
+                ? 'border-[var(--primary)] bg-[var(--primary-light)] text-[var(--primary)]'
+                : 'border-[var(--border-subtle)] bg-[var(--bg-app)] text-[var(--text-main)]'
+            }`}
+          >
+            <SlidersHorizontal size={14} />
+            <span>Filters</span>
+          </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div
+          className={`flex-wrap items-center gap-2.5 ${
+            mobileFiltersOpen ? 'flex' : 'hidden md:flex'
+          }`}
+        >
           <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-muted)]">
             <SlidersHorizontal size={13} /> Filters:
           </span>

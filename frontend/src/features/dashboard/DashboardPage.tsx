@@ -258,20 +258,20 @@ export const DashboardPage: React.FC = () => {
           <SkeletonBlock className="h-32" />
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <motion.div {...popIn(0.14)}>
             <SpotlightCard
               onClick={() => navigate('/profile')}
-              className="group p-5"
+              className="group p-3.5 sm:p-5"
             >
               <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#FF7043] to-transparent" />
-              <div className="flex items-center justify-between text-xs font-medium text-[var(--text-muted)]">
-                <span>Profile Completion</span>
-                <span className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-app)] text-[var(--primary)] transition-transform duration-200 group-hover:scale-110">
+              <div className="flex items-center justify-between gap-1 text-[11px] font-medium text-[var(--text-muted)] sm:text-xs">
+                <span className="truncate">Profile Completion</span>
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-app)] text-[var(--primary)] transition-transform duration-200 group-hover:scale-110 sm:h-7 sm:w-7">
                   <UserCheck size={14} />
                 </span>
               </div>
-              <div className="mt-3 text-3xl font-semibold tracking-tight text-[var(--text-main)]">
+              <div className="mt-2.5 text-2xl font-semibold tracking-tight text-[var(--text-main)] sm:mt-3 sm:text-3xl">
                 <AnimatedNumber value={profileCompletion} suffix="%" />
               </div>
               <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[var(--border-subtle)]">
@@ -288,20 +288,20 @@ export const DashboardPage: React.FC = () => {
           <motion.div {...popIn(0.18)}>
             <SpotlightCard
               onClick={() => navigate('/resume')}
-              className="group p-5"
+              className="group p-3.5 sm:p-5"
             >
               <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#22C55E] to-transparent" />
-              <div className="flex items-center justify-between text-xs font-medium text-[var(--text-muted)]">
-                <span>Resume ATS Score</span>
-                <span className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-app)] text-[#22C55E] transition-transform duration-200 group-hover:scale-110">
+              <div className="flex items-center justify-between gap-1 text-[11px] font-medium text-[var(--text-muted)] sm:text-xs">
+                <span className="truncate">Resume ATS Score</span>
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-app)] text-[#22C55E] transition-transform duration-200 group-hover:scale-110 sm:h-7 sm:w-7">
                   <FileText size={14} />
                 </span>
               </div>
-              <div className="mt-3 text-3xl font-semibold tracking-tight text-[var(--text-main)]">
+              <div className="mt-2.5 text-2xl font-semibold tracking-tight text-[var(--text-main)] sm:mt-3 sm:text-3xl">
                 {activeResume ? <AnimatedNumber value={resumeScore} suffix="/100" /> : '—'}
               </div>
-              <p className="mt-2.5 truncate text-xs text-[var(--text-muted)]">
-                {activeResume ? activeResume.fileName : 'Upload PDF or DOCX to audit'}
+              <p className="mt-2 truncate text-[11px] text-[var(--text-muted)] sm:mt-2.5 sm:text-xs">
+                {activeResume ? activeResume.fileName : 'Upload PDF or DOCX'}
               </p>
             </SpotlightCard>
           </motion.div>
@@ -309,19 +309,19 @@ export const DashboardPage: React.FC = () => {
           <motion.div {...popIn(0.22)}>
             <SpotlightCard
               onClick={() => navigate('/applications')}
-              className="group p-5"
+              className="group p-3.5 sm:p-5"
             >
               <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#38BDF8] to-transparent" />
-              <div className="flex items-center justify-between text-xs font-medium text-[var(--text-muted)]">
-                <span>Total Applications</span>
-                <span className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-app)] text-[#38BDF8] transition-transform duration-200 group-hover:scale-110">
+              <div className="flex items-center justify-between gap-1 text-[11px] font-medium text-[var(--text-muted)] sm:text-xs">
+                <span className="truncate">Total Applications</span>
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-app)] text-[#38BDF8] transition-transform duration-200 group-hover:scale-110 sm:h-7 sm:w-7">
                   <TrendingUp size={14} />
                 </span>
               </div>
-              <div className="mt-3 text-3xl font-semibold tracking-tight text-[var(--text-main)]">
+              <div className="mt-2.5 text-2xl font-semibold tracking-tight text-[var(--text-main)] sm:mt-3 sm:text-3xl">
                 <AnimatedNumber value={totalApplications} />
               </div>
-              <p className="mt-2.5 text-xs text-[var(--text-muted)]">
+              <p className="mt-2 truncate text-[11px] text-[var(--text-muted)] sm:mt-2.5 sm:text-xs">
                 {counts.applied || 0} applied · {counts.offer || 0} selected
               </p>
             </SpotlightCard>
@@ -330,19 +330,19 @@ export const DashboardPage: React.FC = () => {
           <motion.div {...popIn(0.26)}>
             <SpotlightCard
               onClick={() => navigate('/applications')}
-              className="group p-5"
+              className="group p-3.5 sm:p-5"
             >
               <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#F59E0B] to-transparent" />
-              <div className="flex items-center justify-between text-xs font-medium text-[var(--text-muted)]">
-                <span>Interviews Scheduled</span>
-                <span className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-app)] text-[#F59E0B] transition-transform duration-200 group-hover:scale-110">
+              <div className="flex items-center justify-between gap-1 text-[11px] font-medium text-[var(--text-muted)] sm:text-xs">
+                <span className="truncate">Interviews</span>
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-app)] text-[#F59E0B] transition-transform duration-200 group-hover:scale-110 sm:h-7 sm:w-7">
                   <CalendarCheck2 size={14} />
                 </span>
               </div>
-              <div className="mt-3 text-3xl font-semibold tracking-tight text-[var(--text-main)]">
+              <div className="mt-2.5 text-2xl font-semibold tracking-tight text-[var(--text-main)] sm:mt-3 sm:text-3xl">
                 <AnimatedNumber value={interviewsScheduled} />
               </div>
-              <p className="mt-2.5 text-xs text-[var(--text-muted)]">
+              <p className="mt-2 truncate text-[11px] text-[var(--text-muted)] sm:mt-2.5 sm:text-xs">
                 {interviewsScheduled > 0 ? 'Practice in Mock Interviews' : 'No active loops yet'}
               </p>
             </SpotlightCard>
@@ -383,9 +383,10 @@ export const DashboardPage: React.FC = () => {
               return (
                 <div
                   key={stage.label}
+                  onClick={() => setHoveredStage(isHovered ? null : stage.label)}
                   onMouseEnter={() => setHoveredStage(stage.label)}
                   onMouseLeave={() => setHoveredStage(null)}
-                  className="relative flex flex-col items-center gap-2.5"
+                  className="relative flex cursor-pointer flex-col items-center gap-2 sm:gap-2.5"
                 >
                   <AnimatePresence>
                     {isHovered && (

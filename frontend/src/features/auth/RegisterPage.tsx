@@ -128,11 +128,13 @@ export const RegisterPage: React.FC = () => {
             <input
               id="reg-name"
               type="text"
+              autoComplete="name"
+              enterKeyHint="next"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Alex Morgan"
-              className="w-full rounded-lg border border-[#2B2C32] bg-[#101114] py-2.5 pr-3.5 pl-10 text-sm text-[#F5F3EF] outline-none transition-all duration-200 placeholder:text-[#686973] focus:border-[#FF7043] focus:ring-2 focus:ring-[#FF7043]/15"
+              className="w-full rounded-lg border border-[#2B2C32] bg-[#101114] py-2.5 pr-3.5 pl-10 text-base text-[#F5F3EF] outline-none transition-all duration-200 placeholder:text-[#686973] focus:border-[#FF7043] focus:ring-2 focus:ring-[#FF7043]/15 sm:text-sm"
             />
           </div>
         </motion.div>
@@ -149,11 +151,13 @@ export const RegisterPage: React.FC = () => {
             <input
               id="reg-email"
               type="email"
+              autoComplete="email"
+              enterKeyHint="next"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="name@domain.com"
-              className="w-full rounded-lg border border-[#2B2C32] bg-[#101114] py-2.5 pr-3.5 pl-10 text-sm text-[#F5F3EF] outline-none transition-all duration-200 placeholder:text-[#686973] focus:border-[#FF7043] focus:ring-2 focus:ring-[#FF7043]/15"
+              className="w-full rounded-lg border border-[#2B2C32] bg-[#101114] py-2.5 pr-3.5 pl-10 text-base text-[#F5F3EF] outline-none transition-all duration-200 placeholder:text-[#686973] focus:border-[#FF7043] focus:ring-2 focus:ring-[#FF7043]/15 sm:text-sm"
             />
           </div>
         </motion.div>
@@ -194,11 +198,13 @@ export const RegisterPage: React.FC = () => {
             <input
               id="reg-password"
               type={showPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              enterKeyHint="go"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Min 8 chars, 1 uppercase & 1 number"
-              className="w-full rounded-lg border border-[#2B2C32] bg-[#101114] py-2.5 pr-10 pl-10 text-sm text-[#F5F3EF] outline-none transition-all duration-200 placeholder:text-[#686973] focus:border-[#FF7043] focus:ring-2 focus:ring-[#FF7043]/15"
+              className="w-full rounded-lg border border-[#2B2C32] bg-[#101114] py-2.5 pr-10 pl-10 text-base text-[#F5F3EF] outline-none transition-all duration-200 placeholder:text-[#686973] focus:border-[#FF7043] focus:ring-2 focus:ring-[#FF7043]/15 sm:text-sm"
             />
             <button
               type="button"

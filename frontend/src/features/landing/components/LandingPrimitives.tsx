@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { AnimatedNumber } from '../../../components/ui/MotionPrimitives';
 import { JobWiseLogo } from '../../../components/ui/JobWiseLogo';
@@ -53,8 +53,19 @@ export const HeroBackgroundVideo: React.FC = () => {
   const prefersReduced = useReducedMotion();
   const [videoFailed, setVideoFailed] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
+  const [isDesktopViewport, setIsDesktopViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  );
 
-  const showVideo = !prefersReduced && !videoFailed;
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
+    const update = () => setIsDesktopViewport(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+
+  const showVideo = !prefersReduced && !videoFailed && isDesktopViewport;
 
   return (
     <div

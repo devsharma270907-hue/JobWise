@@ -18,10 +18,21 @@ export const AuthShell: React.FC = () => {
   const [phraseIdx, setPhraseIdx] = useState(0);
   const [videoReady, setVideoReady] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
+  const [isDesktopViewport, setIsDesktopViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  );
   const prefersReduced = useReducedMotion();
   const location = useLocation();
 
-  const showVideo = !prefersReduced && !videoFailed;
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
+    const update = () => setIsDesktopViewport(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+
+  const showVideo = !prefersReduced && !videoFailed && isDesktopViewport;
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -31,9 +42,9 @@ export const AuthShell: React.FC = () => {
   }, []);
 
   return (
-    <div className="flex min-h-screen flex-col overflow-x-clip bg-[#101114] text-[#F5F3EF] lg:flex-row">
+    <div className="flex min-h-[100dvh] flex-col overflow-x-clip bg-[#101114] text-[#F5F3EF] lg:flex-row">
       {/* LEFT PANEL: Cinematic Experience (~58% width on desktop) */}
-      <section className="relative flex min-h-[280px] w-full flex-col justify-between overflow-hidden border-b border-[#2B2C32] bg-[#101114] lg:min-h-screen lg:w-[58%] lg:border-r lg:border-b-0">
+      <section className="relative flex min-h-[175px] w-full flex-col justify-between overflow-hidden border-b border-[#2B2C32] bg-[#101114] sm:min-h-[220px] lg:min-h-[100dvh] lg:w-[58%] lg:border-r lg:border-b-0">
         {/* Static / Animated Poster Fallback Layer */}
         <img
           src={skylineImg}
@@ -107,7 +118,7 @@ export const AuthShell: React.FC = () => {
         </div>
 
         {/* Center Hero Typography */}
-        <div className="relative z-10 my-auto px-6 py-10 sm:px-10 lg:px-14">
+        <div className="relative z-10 my-auto px-5 py-6 sm:px-10 sm:py-10 lg:px-14">
           <div className="max-w-xl">
             <h1 className="text-3xl font-semibold tracking-[-0.035em] text-[#F5F3EF] sm:text-5xl sm:leading-[1.06]">
               {HEADLINE_WORDS.map((word, idx) => (
@@ -158,7 +169,7 @@ export const AuthShell: React.FC = () => {
         </div>
 
         {/* Bottom Career Journey Ticker */}
-        <div className="relative z-10 overflow-hidden border-t border-[#2B2C32]/80 bg-[#101114]/75 py-3.5 backdrop-blur-xs">
+        <div className="relative z-10 hidden overflow-hidden border-t border-[#2B2C32]/80 bg-[#101114]/75 py-3.5 backdrop-blur-xs sm:block">
           <div className="animate-marquee items-center">
             {[0, 1].map((dup) => (
               <div key={dup} className="flex shrink-0 items-center">
@@ -177,7 +188,7 @@ export const AuthShell: React.FC = () => {
       </section>
 
       {/* RIGHT PANEL: Authentication Card (~42% width on desktop) */}
-      <section className="flex w-full flex-1 flex-col justify-center bg-[#101114] px-5 py-10 sm:px-10 lg:w-[42%] lg:px-12">
+      <section className="flex w-full flex-1 flex-col justify-center bg-[#101114] px-4 py-6 sm:px-10 sm:py-10 lg:w-[42%] lg:px-12">
         <motion.div
           layout
           initial={prefersReduced ? { opacity: 1 } : { opacity: 0, scale: 0.92, y: 18 }}

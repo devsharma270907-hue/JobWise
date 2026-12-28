@@ -156,11 +156,13 @@ export const LoginPage: React.FC = () => {
                 <input
                   id="login-email"
                   type="email"
+                  autoComplete="email"
+                  enterKeyHint="next"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@company.com"
-                  className="w-full rounded-lg border border-[#2B2C32] bg-[#101114] py-2.5 pr-3.5 pl-10 text-sm text-[#F5F3EF] outline-none transition-all duration-200 placeholder:text-[#686973] focus:border-[#FF7043] focus:ring-2 focus:ring-[#FF7043]/15"
+                  className="w-full rounded-lg border border-[#2B2C32] bg-[#101114] py-2.5 pr-3.5 pl-10 text-base text-[#F5F3EF] outline-none transition-all duration-200 placeholder:text-[#686973] focus:border-[#FF7043] focus:ring-2 focus:ring-[#FF7043]/15 sm:text-sm"
                 />
               </div>
             </motion.div>
@@ -181,11 +183,13 @@ export const LoginPage: React.FC = () => {
                 <input
                   id="login-password"
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  enterKeyHint="go"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full rounded-lg border border-[#2B2C32] bg-[#101114] py-2.5 pr-10 pl-10 text-sm text-[#F5F3EF] outline-none transition-all duration-200 placeholder:text-[#686973] focus:border-[#FF7043] focus:ring-2 focus:ring-[#FF7043]/15"
+                  className="w-full rounded-lg border border-[#2B2C32] bg-[#101114] py-2.5 pr-10 pl-10 text-base text-[#F5F3EF] outline-none transition-all duration-200 placeholder:text-[#686973] focus:border-[#FF7043] focus:ring-2 focus:ring-[#FF7043]/15 sm:text-sm"
                 />
                 <button
                   type="button"

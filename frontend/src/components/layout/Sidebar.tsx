@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
@@ -41,6 +41,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onCloseMob
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
   const { user, logout } = useAuth();
   const prefersReduced = useReducedMotion();
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [mobileOpen]);
 
   const tokensUsed = user?.aiUsage?.monthlyTokensUsed || 0;
   const tokensBudget = user?.aiUsage?.monthlyBudget || 200000;

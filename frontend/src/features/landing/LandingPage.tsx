@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   motion,
+  AnimatePresence,
   useReducedMotion,
   useScroll,
   useTransform,
@@ -16,8 +17,10 @@ import {
   Kanban,
   CheckCircle2,
   ChevronRight,
+  Menu,
   ShieldCheck,
   Terminal,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../../auth/AuthProvider';
 import { JobWiseLogo } from '../../components/ui/JobWiseLogo';
@@ -86,7 +89,17 @@ export const LandingPage: React.FC = () => {
   const { isAuthenticated } = useAuth();
   const prefersReduced = useReducedMotion();
   const [activeSection, setActiveSection] = useState<NavSectionId | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const heroRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileMenuOpen]);
 
   const { scrollYProgress: heroScrollProgress } = useScroll({
     target: heroRef,
@@ -125,13 +138,16 @@ export const LandingPage: React.FC = () => {
 
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, id: NavSectionId) => {
     e.preventDefault();
+    setMobileMenuOpen(false);
     const target = document.getElementById(id);
     if (!target) return;
     setActiveSection(id);
-    target.scrollIntoView({
-      behavior: prefersReduced ? 'auto' : 'smooth',
-      block: 'start',
-    });
+    window.setTimeout(() => {
+      target.scrollIntoView({
+        behavior: prefersReduced ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    }, 60);
   };
 
   return (
@@ -175,7 +191,7 @@ export const LandingPage: React.FC = () => {
             {isAuthenticated ? (
               <Link
                 to="/dashboard"
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#FF7043] px-3.5 py-2 text-xs font-semibold text-[#101114] transition-colors hover:bg-[#F45B2A]"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md bg-[#FF7043] px-3.5 py-2 text-xs font-semibold text-[#101114] transition-colors hover:bg-[#F45B2A]"
               >
                 <span>Open Dashboard</span>
                 <ArrowRight size={14} />
@@ -184,42 +200,96 @@ export const LandingPage: React.FC = () => {
               <>
                 <Link
                   to="/login"
-                  className="rounded-md px-2.5 py-1.5 text-xs font-medium text-[#92939B] transition-colors hover:text-[#F5F3EF] sm:px-3 sm:text-sm"
+                  className="hidden rounded-md px-3 py-1.5 text-sm font-medium text-[#92939B] transition-colors hover:text-[#F5F3EF] sm:inline-flex"
                 >
                   Sign in
                 </Link>
                 <Link
                   to="/register"
-                  className="inline-flex items-center gap-1.5 rounded-md bg-[#FF7043] px-3.5 py-2 text-xs font-semibold text-[#101114] transition-colors hover:bg-[#F45B2A]"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md bg-[#FF7043] px-3.5 py-2 text-xs font-semibold text-[#101114] transition-colors hover:bg-[#F45B2A]"
                 >
                   <span>Get Started</span>
                   <ArrowRight size={14} />
                 </Link>
               </>
             )}
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileMenuOpen}
+              className="flex h-9 w-9 items-center justify-center rounded-md border border-[#2B2C32] bg-[#17181C] text-[#F5F3EF] transition-colors hover:border-[#3A3B43] md:hidden"
+            >
+              {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+            </button>
           </div>
         </div>
 
-        {/* Compact Mobile Section Bar */}
-        <div className="flex items-center justify-center gap-2 border-t border-[#2B2C32]/60 bg-[#101114]/90 px-4 py-1.5 md:hidden">
-          {NAV_ITEMS.map((item) => {
-            const isActive = activeSection === item.id;
-            return (
-              <a
-                key={item.id}
-                href={`#${item.id}`}
-                onClick={(e) => handleNavClick(e, item.id)}
-                className={`rounded-full px-3 py-1 text-[11px] font-medium transition-colors ${
-                  isActive
-                    ? 'border border-[#FF7043]/35 bg-[#FF7043]/12 text-[#F5F3EF]'
-                    : 'text-[#92939B]'
-                }`}
-              >
-                {item.label}
-              </a>
-            );
-          })}
-        </div>
+        {/* Mobile Hamburger Slide-Down Drawer */}
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <motion.div
+              initial={prefersReduced ? { opacity: 1 } : { opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={prefersReduced ? { opacity: 0 } : { opacity: 0, height: 0 }}
+              transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+              className="overflow-hidden border-t border-[#2B2C32] bg-[#101114]/98 backdrop-blur-xl md:hidden"
+            >
+              <div className="space-y-1 px-4 py-4">
+                {NAV_ITEMS.map((item) => {
+                  const isActive = activeSection === item.id;
+                  return (
+                    <a
+                      key={item.id}
+                      href={`#${item.id}`}
+                      onClick={(e) => handleNavClick(e, item.id)}
+                      className={`flex min-h-[44px] items-center justify-between rounded-lg px-3.5 text-sm font-medium transition-colors ${
+                        isActive
+                          ? 'border border-[#FF7043]/35 bg-[#FF7043]/12 text-[#F5F3EF]'
+                          : 'text-[#92939B] hover:bg-[#17181C] hover:text-[#F5F3EF]'
+                      }`}
+                    >
+                      <span>{item.label}</span>
+                      <ChevronRight size={15} className="text-[#686973]" />
+                    </a>
+                  );
+                })}
+
+                <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-[#2B2C32] pt-4">
+                  {isAuthenticated ? (
+                    <Link
+                      to="/dashboard"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="col-span-2 flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[#FF7043] px-4 text-sm font-semibold text-[#101114]"
+                    >
+                      <span>Open Dashboard</span>
+                      <ArrowRight size={15} />
+                    </Link>
+                  ) : (
+                    <>
+                      <Link
+                        to="/login"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="flex min-h-[44px] items-center justify-center rounded-lg border border-[#2B2C32] bg-[#17181C] px-4 text-sm font-medium text-[#F5F3EF]"
+                      >
+                        Sign in
+                      </Link>
+                      <Link
+                        to="/register"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-[#FF7043] px-4 text-sm font-semibold text-[#101114]"
+                      >
+                        <span>Get Started</span>
+                        <ArrowRight size={14} />
+                      </Link>
+                    </>
+                  )}
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </header>
 
       {/* Cinematic Hero Section with Looping Background Video */}
@@ -281,11 +351,11 @@ export const LandingPage: React.FC = () => {
                 initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.45, delay: 0.36, ease: EASE_OUT_EXPO }}
-                className="mt-9 flex flex-wrap items-center gap-3.5"
+                className="mt-8 flex flex-col gap-3 sm:mt-9 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3.5"
               >
                 <Link
                   to={isAuthenticated ? '/dashboard' : '/register'}
-                  className="inline-flex items-center gap-2 rounded-md bg-[#FF7043] px-5 py-2.5 text-sm font-semibold text-[#101114] shadow-[0_8px_24px_-6px_rgba(255,112,67,0.5)] transition-all hover:bg-[#F45B2A] hover:shadow-[0_12px_28px_-6px_rgba(255,112,67,0.6)]"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-[#FF7043] px-5 py-2.5 text-sm font-semibold text-[#101114] shadow-[0_8px_24px_-6px_rgba(255,112,67,0.5)] transition-all hover:bg-[#F45B2A] hover:shadow-[0_12px_28px_-6px_rgba(255,112,67,0.6)] sm:w-auto"
                 >
                   <span>{isAuthenticated ? 'Go to Dashboard' : 'Get Started'}</span>
                   <ArrowRight size={16} />
@@ -293,7 +363,7 @@ export const LandingPage: React.FC = () => {
                 <a
                   href="#features"
                   onClick={(e) => handleNavClick(e, 'features')}
-                  className="inline-flex items-center gap-2 rounded-md border border-[#2B2C32] bg-[#17181C]/90 px-5 py-2.5 text-sm font-medium text-[#F5F3EF] backdrop-blur-md transition-colors hover:border-[#3A3B43] hover:bg-[#1C1D22]"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md border border-[#2B2C32] bg-[#17181C]/90 px-5 py-2.5 text-sm font-medium text-[#F5F3EF] backdrop-blur-md transition-colors hover:border-[#3A3B43] hover:bg-[#1C1D22] sm:w-auto"
                 >
                   <span>Explore Features</span>
                   <ChevronRight size={15} className="text-[#92939B]" />

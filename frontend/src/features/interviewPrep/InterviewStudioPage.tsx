@@ -620,13 +620,13 @@ export const InterviewStudioPage: React.FC = () => {
                   value={answerDraft}
                   onChange={(e) => setAnswerDraft(e.target.value)}
                   placeholder="Write your own answer here to compare and get a score..."
-                  className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] p-3 text-sm text-[var(--text-main)] outline-none placeholder:text-[var(--text-subtle)] focus:border-[var(--primary)]"
+                  className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] p-3 text-base text-[var(--text-main)] outline-none placeholder:text-[var(--text-subtle)] focus:border-[var(--primary)] sm:text-sm"
                 />
                 <div className="flex justify-end">
                   <button
                     type="submit"
                     disabled={evaluateMutation.isPending}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-[var(--primary-fg)] transition-colors hover:bg-[var(--primary-hover)] disabled:opacity-60"
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-[var(--primary-fg)] transition-colors hover:bg-[var(--primary-hover)] disabled:opacity-60 sm:min-h-0 sm:w-auto"
                   >
                     {evaluateMutation.isPending ? (
                       <Loader2 size={14} className="animate-spin" />

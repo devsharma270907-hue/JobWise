@@ -4,6 +4,7 @@ import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { CommandPalette } from './CommandPalette';
 import { AICareerAssistant } from './AICareerAssistant';
+import { MobileBottomNav } from './MobileBottomNav';
 import { SkeletonBlock } from '../ui/MotionPrimitives';
 import { prefetchAllAppRoutes } from '../../lib/routePrefetch';
 
@@ -40,7 +41,7 @@ export const AppLayout: React.FC = () => {
   }, []);
 
   return (
-    <div className="ambient-backdrop relative flex min-h-screen bg-[var(--bg-app)] text-[var(--text-main)]">
+    <div className="ambient-backdrop relative flex min-h-[100dvh] bg-[var(--bg-app)] text-[var(--text-main)]">
       <Sidebar
         mobileOpen={mobileNavOpen}
         onCloseMobile={() => setMobileNavOpen(false)}
@@ -51,7 +52,7 @@ export const AppLayout: React.FC = () => {
           onOpenCommandPalette={() => setCommandPaletteOpen(true)}
           onOpenMobileNav={() => setMobileNavOpen(true)}
         />
-        <main className="flex-1 overflow-y-auto px-4 py-6 md:px-8 md:py-8">
+        <main className="flex-1 overflow-y-auto px-4 pt-5 pb-24 md:px-8 md:py-8">
           <div className="mx-auto max-w-[1320px]">
             <Suspense fallback={<TabContentFallback />}>
               <Outlet />
@@ -59,6 +60,8 @@ export const AppLayout: React.FC = () => {
           </div>
         </main>
       </div>
+
+      <MobileBottomNav />
 
       <CommandPalette
         isOpen={commandPaletteOpen}

@@ -42,6 +42,9 @@ export const KanbanBoardPage: React.FC = () => {
 
   const [selectedApp, setSelectedApp] = useState<Application | null>(null);
   const [pendingDeleteApp, setPendingDeleteApp] = useState<Application | null>(null);
+  const [mobileStage, setMobileStage] = useState<
+    'applied' | 'saved' | 'interviewing' | 'offer' | 'rejected'
+  >('applied');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [noteInput, setNoteInput] = useState('');
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -158,38 +161,69 @@ export const KanbanBoardPage: React.FC = () => {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 overflow-x-auto pb-2 md:grid-cols-3 xl:grid-cols-5">
-          {COLUMNS.map((col) => {
-            const colApps = applications.filter((a) => a.status === col.id);
-            const isDropTarget = dragOverCol === col.id;
-            return (
-              <div
-                key={col.id}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  if (dragOverCol !== col.id) setDragOverCol(col.id);
-                }}
-                onDragLeave={() => {
-                  if (dragOverCol === col.id) setDragOverCol(null);
-                }}
-                onDrop={async (e) => {
-                  e.preventDefault();
-                  setDragOverCol(null);
-                  const appId = e.dataTransfer.getData('text/plain') || draggingId;
-                  setDraggingId(null);
-                  if (appId) {
-                    const current = applications.find((a) => a._id === appId);
-                    if (current && current.status !== col.id) {
-                      await handleStatusChange(appId, col.id);
+        <>
+          {/* Mobile Stage Selector Tabs */}
+          <div className="flex gap-1.5 overflow-x-auto pb-1 md:hidden">
+            {COLUMNS.map((col) => {
+              const count = applications.filter((a) => a.status === col.id).length;
+              const active = mobileStage === col.id;
+              return (
+                <button
+                  key={col.id}
+                  type="button"
+                  onClick={() => setMobileStage(col.id)}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                    active
+                      ? 'border-[var(--primary)] bg-[var(--primary-light)] text-[var(--primary)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
+                  }`}
+                >
+                  <span
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{ backgroundColor: col.accent }}
+                  />
+                  <span>{col.label}</span>
+                  <span className="font-mono text-[10px] opacity-80">{count}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 overflow-x-auto pb-2 md:grid-cols-3 xl:grid-cols-5">
+            {COLUMNS.map((col) => {
+              const colApps = applications.filter((a) => a.status === col.id);
+              const isDropTarget = dragOverCol === col.id;
+              const hiddenOnMobile = mobileStage !== col.id;
+              return (
+                <div
+                  key={col.id}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    if (dragOverCol !== col.id) setDragOverCol(col.id);
+                  }}
+                  onDragLeave={() => {
+                    if (dragOverCol === col.id) setDragOverCol(null);
+                  }}
+                  onDrop={async (e) => {
+                    e.preventDefault();
+                    setDragOverCol(null);
+                    const appId = e.dataTransfer.getData('text/plain') || draggingId;
+                    setDraggingId(null);
+                    if (appId) {
+                      const current = applications.find((a) => a._id === appId);
+                      if (current && current.status !== col.id) {
+                        await handleStatusChange(appId, col.id);
+                      }
                     }
-                  }
-                }}
-                className={`flex min-w-[240px] flex-col rounded-xl border p-3.5 transition-colors ${
-                  isDropTarget
-                    ? 'border-[var(--primary)] bg-[var(--primary-light)]/40'
-                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]'
-                }`}
-              >
+                  }}
+                  className={`${
+                    hiddenOnMobile ? 'hidden md:flex' : 'flex'
+                  } min-w-0 flex-col rounded-xl border p-3.5 transition-colors md:min-w-[240px] ${
+                    isDropTarget
+                      ? 'border-[var(--primary)] bg-[var(--primary-light)]/40'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]'
+                  }`}
+                >
                 <div className="mb-3 flex items-center justify-between border-b border-[var(--border-subtle)] pb-2.5">
                   <div className="flex items-center gap-2">
                     <span
@@ -296,6 +330,7 @@ export const KanbanBoardPage: React.FC = () => {
             );
           })}
         </div>
+        </>
       )}
 
       {/* Application Detail Drawer / Modal */}

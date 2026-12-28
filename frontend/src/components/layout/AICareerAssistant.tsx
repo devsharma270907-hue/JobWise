@@ -132,7 +132,7 @@ export const AICareerAssistant: React.FC<AICareerAssistantProps> = ({
             whileTap={{ scale: 0.97 }}
             type="button"
             onClick={() => onOpenChange(true)}
-            className="group fixed right-5 bottom-5 z-40 inline-flex items-center gap-2 rounded-full border border-[var(--primary)]/45 bg-[var(--bg-surface-card)]/95 px-4 py-2.5 text-xs font-semibold text-[var(--text-main)] shadow-[0_12px_32px_-8px_rgba(255,112,67,0.35)] backdrop-blur-md transition-colors hover:border-[var(--primary)] hover:bg-[var(--bg-surface)]"
+            className="group fixed right-4 bottom-[74px] z-40 inline-flex items-center gap-2 rounded-full border border-[var(--primary)]/45 bg-[var(--bg-surface-card)]/95 px-3.5 py-2.5 text-xs font-semibold text-[var(--text-main)] shadow-[0_12px_32px_-8px_rgba(255,112,67,0.35)] backdrop-blur-md transition-colors hover:border-[var(--primary)] hover:bg-[var(--bg-surface)] md:right-5 md:bottom-5 md:px-4"
           >
             <Sparkles
               size={14}
@@ -159,7 +159,7 @@ export const AICareerAssistant: React.FC<AICareerAssistantProps> = ({
               animate={{ x: 0 }}
               exit={{ x: 400 }}
               transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-              className="relative z-10 flex h-full w-full max-w-[390px] flex-col border-l border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-2xl"
+              className="relative z-10 flex h-[100dvh] w-full flex-col border-l border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-2xl sm:max-w-[390px]"
             >
               {/* Header */}
               <div className="flex h-16 items-center justify-between border-b border-[var(--border-subtle)] px-5">
@@ -266,7 +266,7 @@ export const AICareerAssistant: React.FC<AICareerAssistantProps> = ({
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder="Ask about resume, jobs, or gaps..."
-                  className="flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] px-3 py-2 text-xs text-[var(--text-main)] outline-none placeholder:text-[var(--text-subtle)] focus:border-[var(--primary)]"
+                  className="flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] px-3 py-2 text-base text-[var(--text-main)] outline-none placeholder:text-[var(--text-subtle)] focus:border-[var(--primary)] sm:text-xs"
                 />
                 <button
                   type="submit"
