@@ -189,21 +189,35 @@ export const SkillGapsPage: React.FC = () => {
             </div>
 
             {missingSkills.length > 0 ? (
-              <div className="mt-4 divide-y divide-[var(--border-subtle)]">
-                {missingSkills.map((gap) => {
+              <div className="relative mt-5 space-y-4 pl-7 before:absolute before:top-3 before:bottom-3 before:left-[11px] before:w-px before:bg-[var(--border-subtle)]">
+                {missingSkills.map((gap, idx) => {
                   const done = completedRoadmap[gap.skill];
                   return (
-                    <div
+                    <motion.div
                       key={gap.skill}
-                      className="flex flex-col justify-between gap-3 py-4 first:pt-2 last:pb-0 sm:flex-row sm:items-center"
+                      initial={{ opacity: 0, y: 10 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.2 }}
+                      transition={{ duration: 0.3, delay: idx * 0.04 }}
+                      className="relative flex flex-col justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] p-4 transition-colors hover:border-[var(--border-strong)] sm:flex-row sm:items-center"
                     >
-                      <div>
+                      <span
+                        className={`absolute top-5 -left-[25px] flex h-5 w-5 items-center justify-center rounded-full border font-mono text-[9px] font-semibold ${
+                          done
+                            ? 'border-[var(--success)] bg-[var(--success)] text-white'
+                            : 'border-[var(--primary)]/50 bg-[var(--bg-surface)] text-[var(--primary)]'
+                        }`}
+                      >
+                        {done ? '✓' : idx + 1}
+                      </span>
+
+                      <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-semibold text-[var(--text-main)]">
                             {gap.skill}
                           </span>
                           {gap.priority && (
-                            <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-app)] px-2 py-0.5 text-[10px] font-medium uppercase text-[var(--text-muted)]">
+                            <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[10px] font-medium uppercase text-[var(--text-muted)]">
                               {gap.priority}
                             </span>
                           )}
@@ -213,7 +227,18 @@ export const SkillGapsPage: React.FC = () => {
                             </span>
                           )}
                         </div>
-                        <p className="mt-1 flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+                        {typeof gap.frequency === 'number' && gap.frequency > 0 && (
+                          <div className="mt-2 h-1 w-full max-w-xs overflow-hidden rounded-full bg-[var(--border-subtle)]">
+                            <motion.div
+                              initial={{ width: 0 }}
+                              whileInView={{ width: `${Math.min(100, gap.frequency)}%` }}
+                              viewport={{ once: true }}
+                              transition={{ duration: 0.55, delay: 0.1 + idx * 0.03 }}
+                              className="h-full rounded-full bg-[var(--primary)]"
+                            />
+                          </div>
+                        )}
+                        <p className="mt-2 flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
                           <BookOpen size={12} className="shrink-0" />
                           {gap.resources?.[0]?.url ? (
                             <a
@@ -243,11 +268,11 @@ export const SkillGapsPage: React.FC = () => {
                         type="button"
                         disabled={done || updateProfile.isPending}
                         onClick={() => handleAcquireMissing(gap.skill)}
-                        className="shrink-0 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-app)] px-3 py-1.5 text-xs font-medium text-[var(--text-main)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)] disabled:opacity-60"
+                        className="shrink-0 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-main)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)] disabled:opacity-60"
                       >
                         {done ? 'Added to Profile' : 'Mark Acquired'}
                       </button>
-                    </div>
+                    </motion.div>
                   );
                 })}
               </div>

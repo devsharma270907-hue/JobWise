@@ -303,12 +303,21 @@ export const ResumePage: React.FC = () => {
             const file = e.dataTransfer.files?.[0];
             if (file) processFile(file);
           }}
-          className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-8 text-center transition-colors lg:col-span-5 ${
+          className={`relative flex cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed p-8 text-center transition-colors lg:col-span-5 ${
             isDragging
               ? 'border-[var(--primary)] bg-[var(--primary-light)]'
               : 'border-[var(--border-strong)] bg-[var(--bg-surface)] hover:border-[var(--primary)]/60'
           }`}
         >
+          {uploadMutation.isPending && (
+            <motion.div
+              aria-hidden="true"
+              initial={{ top: '0%' }}
+              animate={{ top: ['0%', '96%', '0%'] }}
+              transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+              className="pointer-events-none absolute inset-x-0 h-0.5 bg-gradient-to-r from-transparent via-[var(--primary)] to-transparent shadow-[0_0_12px_var(--primary)]"
+            />
+          )}
           <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] text-[var(--primary)]">
             {uploadMutation.isPending ? (
               <Loader2 size={22} className="animate-spin" />
@@ -318,14 +327,22 @@ export const ResumePage: React.FC = () => {
           </div>
           <h2 className="mt-4 text-base font-semibold text-[var(--text-main)]">
             {uploadMutation.isPending
-              ? 'Analyzing Resume...'
+              ? 'Scanning & Auditing Resume...'
               : activeResume
               ? 'Replace Resume'
               : 'Upload Master Resume'}
           </h2>
-          <p className="mt-1 max-w-xs text-xs text-[var(--text-muted)]">
-            Click or drop your PDF, DOCX, or TXT file here. Encrypted at rest. Max 5MB.
-          </p>
+          {uploadMutation.isPending ? (
+            <div className="mt-2.5 space-y-1 text-[11px] text-[var(--text-muted)]">
+              <div className="text-[var(--primary)]">1. Parsing PDF/DOCX structure</div>
+              <div>2. Extracting verified skills &amp; experience</div>
+              <div>3. Computing ATS parseability &amp; impact</div>
+            </div>
+          ) : (
+            <p className="mt-1 max-w-xs text-xs text-[var(--text-muted)]">
+              Click or drop your PDF, DOCX, or TXT file here. Encrypted at rest. Max 5MB.
+            </p>
+          )}
         </div>
 
         {/* ATS Audit & Breakdown */}

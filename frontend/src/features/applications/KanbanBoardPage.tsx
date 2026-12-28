@@ -246,9 +246,19 @@ export const KanbanBoardPage: React.FC = () => {
                         </div>
 
                         {app.location && (
-                          <div className="mt-2.5 flex items-center gap-1 text-[11px] text-[var(--text-subtle)]">
-                            <MapPin size={11} />
-                            <span className="truncate">{app.location}</span>
+                          <div className="mt-2.5 flex items-center justify-between gap-2 text-[11px] text-[var(--text-subtle)]">
+                            <span className="inline-flex min-w-0 items-center gap-1">
+                              <MapPin size={11} className="shrink-0" />
+                              <span className="truncate">{app.location}</span>
+                            </span>
+                            {app.createdAt && (
+                              <span className="shrink-0 font-mono text-[10px]">
+                                {new Date(app.createdAt).toLocaleDateString(undefined, {
+                                  month: 'short',
+                                  day: 'numeric',
+                                })}
+                              </span>
+                            )}
                           </div>
                         )}
 
@@ -384,6 +394,30 @@ export const KanbanBoardPage: React.FC = () => {
                   </button>
                 </form>
               </div>
+
+              {selectedApp.timeline && selectedApp.timeline.length > 0 && (
+                <div>
+                  <div className="mb-2 text-xs font-medium text-[var(--text-muted)]">
+                    Lifecycle Timeline
+                  </div>
+                  <div className="relative space-y-2.5 pl-4 before:absolute before:top-1.5 before:bottom-1.5 before:left-[5px] before:w-px before:bg-[var(--border-subtle)]">
+                    {selectedApp.timeline.map((ev, idx) => (
+                      <div key={idx} className="relative flex items-center justify-between text-xs">
+                        <span className="absolute -left-[15px] h-2 w-2 rounded-full bg-[var(--primary)]" />
+                        <span className="font-medium capitalize text-[var(--text-main)]">
+                          {ev.status === 'saved' ? 'Under Review' : ev.status}
+                        </span>
+                        <span className="font-mono text-[10px] text-[var(--text-subtle)]">
+                          {new Date(ev.date).toLocaleDateString(undefined, {
+                            month: 'short',
+                            day: 'numeric',
+                          })}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {selectedApp.tailoredBullets && selectedApp.tailoredBullets.length > 0 && (
                 <div>

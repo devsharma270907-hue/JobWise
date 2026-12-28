@@ -446,6 +446,29 @@ export const JobDetailsPage: React.FC = () => {
             </div>
 
             <div className="mt-4 space-y-3">
+              {job.skills.length > 0 && (
+                <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] p-3">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="text-[var(--text-muted)]">Skill Coverage</span>
+                    <span className="font-mono font-semibold text-[var(--text-main)]">
+                      {matchedSkills.length} matched · {missingSkills.length} missing
+                    </span>
+                  </div>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--border-subtle)]">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{
+                        width: `${Math.round(
+                          (matchedSkills.length / Math.max(1, job.skills.length)) * 100
+                        )}%`,
+                      }}
+                      transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                      className="h-full rounded-full bg-gradient-to-r from-[var(--primary)] to-[var(--success)]"
+                    />
+                  </div>
+                </div>
+              )}
+
               <div>
                 <div className="mb-1.5 text-[11px] font-medium text-[var(--text-muted)]">
                   Required Skills

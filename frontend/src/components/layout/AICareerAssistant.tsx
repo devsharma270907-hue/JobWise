@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, X, Send, ArrowRight, Loader2 } from 'lucide-react';
+import { Sparkles, X, Send, ArrowRight } from 'lucide-react';
 import { useAssistantChat } from '../../lib/api/assistant';
 
 interface AssistantMessage {
@@ -16,7 +16,35 @@ interface AICareerAssistantProps {
   onOpenChange: (open: boolean) => void;
 }
 
-const SUGGESTED_PROMPTS = [
+const ROUTE_PROMPTS: Record<string, string[]> = {
+  '/resume': [
+    'Improve my resume ATS score',
+    'What skills are missing on my resume?',
+    'Find jobs matching my skills',
+  ],
+  '/jobs': [
+    'Find jobs matching my skills',
+    'How can I boost my match percentage?',
+    'Tailor my resume for a role',
+  ],
+  '/applications': [
+    'Summarize my application pipeline',
+    'How should I follow up on active applications?',
+    'Prepare me for an interview',
+  ],
+  '/skill-gaps': [
+    'Identify my highest-priority skill gaps',
+    'Suggest a project to close my gaps',
+    'Find jobs matching my skills',
+  ],
+  '/interview-prep': [
+    'Prepare me for a technical interview',
+    'Give me STAR story tips',
+    'Analyze my resume',
+  ],
+};
+
+const DEFAULT_PROMPTS = [
   'Analyze my resume',
   'Find jobs matching my skills',
   'Identify my skill gaps',
@@ -29,7 +57,9 @@ export const AICareerAssistant: React.FC<AICareerAssistantProps> = ({
   onOpenChange,
 }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const chatMutation = useAssistantChat();
+  const suggestedPrompts = ROUTE_PROMPTS[location.pathname] || DEFAULT_PROMPTS;
 
   const [messages, setMessages] = useState<AssistantMessage[]>([
     {
@@ -159,8 +189,11 @@ export const AICareerAssistant: React.FC<AICareerAssistantProps> = ({
               {/* Messages */}
               <div className="flex-1 space-y-3 overflow-y-auto p-4">
                 {messages.map((m) => (
-                  <div
+                  <motion.div
                     key={m.id}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.2 }}
                     className={`rounded-lg border p-3 text-xs leading-relaxed ${
                       m.role === 'user'
                         ? 'ml-8 border-[var(--primary)]/35 bg-[var(--primary-light)] text-[var(--text-main)]'
@@ -181,12 +214,21 @@ export const AICareerAssistant: React.FC<AICareerAssistantProps> = ({
                         <ArrowRight size={12} />
                       </button>
                     )}
-                  </div>
+                  </motion.div>
                 ))}
 
                 {chatMutation.isPending && (
                   <div className="mr-8 inline-flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-card)] px-3 py-2 text-xs text-[var(--text-muted)]">
-                    <Loader2 size={13} className="animate-spin text-[var(--primary)]" />
+                    <span className="flex items-center gap-1">
+                      {[0, 1, 2].map((dot) => (
+                        <motion.span
+                          key={dot}
+                          animate={{ opacity: [0.3, 1, 0.3] }}
+                          transition={{ duration: 1, repeat: Infinity, delay: dot * 0.2 }}
+                          className="h-1.5 w-1.5 rounded-full bg-[var(--primary)]"
+                        />
+                      ))}
+                    </span>
                     <span>Thinking...</span>
                   </div>
                 )}
@@ -195,10 +237,10 @@ export const AICareerAssistant: React.FC<AICareerAssistantProps> = ({
               {/* Suggested Prompts */}
               <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-app)] px-4 py-3">
                 <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-subtle)]">
-                  Suggested Prompts
+                  Contextual Prompts
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {SUGGESTED_PROMPTS.map((p) => (
+                  {suggestedPrompts.map((p) => (
                     <button
                       key={p}
                       type="button"

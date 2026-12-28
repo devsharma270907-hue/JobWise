@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   MessageSquare,
@@ -13,6 +13,7 @@ import {
   BookOpen,
   Trash2,
   AlertCircle,
+  BarChart3,
 } from 'lucide-react';
 import {
   useInterviewSessions,
@@ -21,7 +22,7 @@ import {
   useDeleteInterviewSession,
   type InterviewSession,
 } from '../../lib/api/interviewPrep';
-import { PageTransition, SkeletonBlock } from '../../components/ui/MotionPrimitives';
+import { PageTransition, ReadinessGauge, SkeletonBlock } from '../../components/ui/MotionPrimitives';
 
 export const InterviewStudioPage: React.FC = () => {
   const { data: sessions = [], isLoading } = useInterviewSessions();
@@ -36,7 +37,9 @@ export const InterviewStudioPage: React.FC = () => {
   const [activeQuestionIdx, setActiveQuestionIdx] = useState(0);
   const [answerDraft, setAnswerDraft] = useState('');
   const [showExpectedByKey, setShowExpectedByKey] = useState<Record<string, boolean>>({});
+  const [showResults, setShowResults] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const threadEndRef = useRef<HTMLDivElement>(null);
 
   const activeSession: InterviewSession | undefined =
     sessions.find((s) => s._id === selectedSessionId) || sessions[0];
@@ -44,6 +47,23 @@ export const InterviewStudioPage: React.FC = () => {
   const activeQuestion = activeSession?.questions?.[activeQuestionIdx];
   const expectedKey = activeSession && activeQuestion ? `${activeSession._id}:${activeQuestion.id}` : '';
   const showExpected = expectedKey ? (showExpectedByKey[expectedKey] ?? true) : true;
+
+  const sessionStats = useMemo(() => {
+    if (!activeSession) {
+      return { answeredCount: 0, total: 0, avgScore: 0, strengths: [] as string[], improvements: [] as string[] };
+    }
+    const total = activeSession.questions.length;
+    const answered = activeSession.questions.filter((q) => q.userAnswers.length > 0);
+    const scores = answered.map((q) => q.userAnswers[q.userAnswers.length - 1]?.score ?? 0);
+    const avgScore = scores.length > 0 ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
+    const strengths = Array.from(
+      new Set(answered.flatMap((q) => q.userAnswers[q.userAnswers.length - 1]?.strengths || []))
+    ).slice(0, 4);
+    const improvements = Array.from(
+      new Set(answered.flatMap((q) => q.userAnswers[q.userAnswers.length - 1]?.improvements || []))
+    ).slice(0, 4);
+    return { answeredCount: answered.length, total, avgScore, strengths, improvements };
+  }, [activeSession]);
 
   const handleGenerate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,6 +99,9 @@ export const InterviewStudioPage: React.FC = () => {
       answer: answerDraft.trim(),
     });
     setAnswerDraft('');
+    window.setTimeout(() => {
+      threadEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 120);
   };
 
   const handleDeleteSession = async (sessionId: string) => {
@@ -233,40 +256,177 @@ export const InterviewStudioPage: React.FC = () => {
         <div className="lg:col-span-8">
           {activeSession && activeQuestion ? (
             <div className="card-surface flex flex-col p-6">
-              {/* Question Tabs */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
-                <div>
-                  <div className="text-xs font-medium text-[var(--primary)]">
-                    {activeSession.company} · {activeSession.jobTitle}
+              {/* Question Tabs & Progress */}
+              <div className="space-y-3 border-b border-[var(--border-subtle)] pb-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-medium text-[var(--primary)]">
+                      {activeSession.company} · {activeSession.jobTitle}
+                    </div>
+                    <div className="mt-0.5 flex items-center gap-2 text-xs text-[var(--text-muted)]">
+                      <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-app)] px-2 py-0.5 font-mono text-[10px] uppercase text-[var(--text-main)]">
+                        {activeQuestion.type}
+                      </span>
+                      <span>
+                        Question {activeQuestionIdx + 1} of {activeSession.questions.length}
+                      </span>
+                      <span>·</span>
+                      <span>
+                        {sessionStats.answeredCount}/{sessionStats.total} answered
+                      </span>
+                    </div>
                   </div>
-                  <div className="mt-0.5 flex items-center gap-2 text-xs text-[var(--text-muted)]">
-                    <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-app)] px-2 py-0.5 font-mono text-[10px] uppercase text-[var(--text-main)]">
-                      {activeQuestion.type}
-                    </span>
-                    <span>
-                      Question {activeQuestionIdx + 1} of {activeSession.questions.length}
-                    </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {sessionStats.answeredCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowResults((prev) => !prev)}
+                        className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+                          showResults
+                            ? 'border-[var(--primary)] bg-[var(--primary-light)] text-[var(--primary)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-app)] text-[var(--text-main)] hover:border-[var(--primary)]'
+                        }`}
+                      >
+                        <BarChart3 size={12} />
+                        <span>{showResults ? 'Back to Questions' : 'Results Summary'}</span>
+                      </button>
+                    )}
+                    {activeSession.questions.map((q, idx) => {
+                      const isDone = q.userAnswers.length > 0;
+                      return (
+                        <button
+                          key={q.id}
+                          type="button"
+                          onClick={() => {
+                            setShowResults(false);
+                            setActiveQuestionIdx(idx);
+                          }}
+                          className={`rounded-md border px-2.5 py-1 font-mono text-xs font-medium transition-colors ${
+                            !showResults && idx === activeQuestionIdx
+                              ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-fg)]'
+                              : isDone
+                              ? 'border-[var(--success)]/40 bg-[var(--success-light)] text-[var(--success)]'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-app)] text-[var(--text-muted)] hover:border-[var(--border-strong)]'
+                          }`}
+                        >
+                          Q{idx + 1}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {activeSession.questions.map((q, idx) => (
-                    <button
-                      key={q.id}
-                      type="button"
-                      onClick={() => setActiveQuestionIdx(idx)}
-                      className={`rounded-md border px-2.5 py-1 font-mono text-xs font-medium transition-colors ${
-                        idx === activeQuestionIdx
-                          ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-fg)]'
-                          : 'border-[var(--border-subtle)] bg-[var(--bg-app)] text-[var(--text-muted)] hover:border-[var(--border-strong)]'
-                      }`}
-                    >
-                      Q{idx + 1}
-                    </button>
-                  ))}
+
+                {/* Animated Interview Completion Progress Bar */}
+                <div className="h-1.5 overflow-hidden rounded-full bg-[var(--border-subtle)]">
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{
+                      width: `${
+                        sessionStats.total > 0
+                          ? Math.max(8, Math.round((sessionStats.answeredCount / sessionStats.total) * 100))
+                          : 0
+                      }%`,
+                    }}
+                    transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                    className="h-full rounded-full bg-gradient-to-r from-[var(--primary)] to-[var(--success)]"
+                  />
                 </div>
               </div>
 
               <AnimatePresence mode="wait">
+                {showResults && sessionStats.answeredCount > 0 ? (
+                  <motion.div
+                    key="results-summary"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.22 }}
+                    className="my-5 space-y-5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-app)] p-5">
+                      <div>
+                        <div className="font-mono text-[11px] uppercase tracking-wider text-[var(--primary)]">
+                          Session Results
+                        </div>
+                        <h3 className="mt-1 text-lg font-semibold text-[var(--text-main)]">
+                          {sessionStats.answeredCount} of {sessionStats.total} Questions Evaluated
+                        </h3>
+                        <p className="mt-1 text-xs text-[var(--text-muted)]">
+                          Average score across your submitted text responses in this session.
+                        </p>
+                      </div>
+                      <ReadinessGauge value={sessionStats.avgScore} size={74} strokeWidth={6} label="Avg" />
+                    </div>
+
+                    <div className="space-y-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-app)] p-4">
+                      <div className="text-xs font-semibold text-[var(--text-main)]">
+                        Per-Question Score Breakdown
+                      </div>
+                      {activeSession.questions.map((q, idx) => {
+                        const latest = q.userAnswers[q.userAnswers.length - 1];
+                        return (
+                          <div key={q.id} className="space-y-1">
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="truncate pr-3 text-[var(--text-muted)]">
+                                Q{idx + 1}: {q.question}
+                              </span>
+                              <span className="shrink-0 font-mono font-semibold text-[var(--text-main)]">
+                                {latest ? `${latest.score}/100` : 'Pending'}
+                              </span>
+                            </div>
+                            <div className="h-1.5 overflow-hidden rounded-full bg-[var(--border-subtle)]">
+                              <motion.div
+                                initial={{ width: 0 }}
+                                animate={{ width: `${latest ? latest.score : 0}%` }}
+                                transition={{ duration: 0.5, delay: idx * 0.04 }}
+                                className="h-full rounded-full"
+                                style={{
+                                  backgroundColor:
+                                    !latest
+                                      ? 'transparent'
+                                      : latest.score >= 75
+                                      ? 'var(--success)'
+                                      : latest.score >= 50
+                                      ? 'var(--warning)'
+                                      : 'var(--danger)',
+                                }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-app)] p-4">
+                        <div className="mb-2 text-xs font-semibold text-[var(--success)]">
+                          Key Strengths Observed
+                        </div>
+                        <ul className="space-y-1.5 text-xs text-[var(--text-muted)]">
+                          {sessionStats.strengths.map((s, i) => (
+                            <li key={i} className="flex items-start gap-1.5">
+                              <CheckCircle2 size={12} className="mt-0.5 shrink-0 text-[var(--success)]" />
+                              <span>{s}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-app)] p-4">
+                        <div className="mb-2 text-xs font-semibold text-[var(--warning)]">
+                          Priority Improvements
+                        </div>
+                        <ul className="space-y-1.5 text-xs text-[var(--text-muted)]">
+                          {sessionStats.improvements.map((imp, i) => (
+                            <li key={i} className="flex items-start gap-1.5">
+                              <AlertTriangle size={12} className="mt-0.5 shrink-0 text-[var(--warning)]" />
+                              <span>{imp}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  </motion.div>
+                ) : (
                 <motion.div
                   key={`${activeSession._id}-${activeQuestion.id}`}
                   initial={{ opacity: 0, y: 6 }}
@@ -425,7 +585,25 @@ export const InterviewStudioPage: React.FC = () => {
                       </div>
                     </div>
                   ))}
+
+                  {evaluateMutation.isPending && (
+                    <div className="flex items-center gap-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] px-4 py-3 text-xs text-[var(--text-muted)]">
+                      <span className="flex items-center gap-1">
+                        {[0, 1, 2].map((dot) => (
+                          <motion.span
+                            key={dot}
+                            animate={{ opacity: [0.3, 1, 0.3] }}
+                            transition={{ duration: 1, repeat: Infinity, delay: dot * 0.2 }}
+                            className="h-1.5 w-1.5 rounded-full bg-[var(--primary)]"
+                          />
+                        ))}
+                      </span>
+                      <span>AI interviewer is evaluating your response...</span>
+                    </div>
+                  )}
+                  <div ref={threadEndRef} />
                 </motion.div>
+                )}
               </AnimatePresence>
 
               {/* Optional Text Practice Composer */}

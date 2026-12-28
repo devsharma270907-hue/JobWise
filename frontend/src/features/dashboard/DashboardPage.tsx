@@ -13,6 +13,7 @@ import {
   Sparkles,
   TrendingUp,
   UserCheck,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../../auth/AuthProvider';
 import { useApplications } from '../../lib/api/applications';
@@ -62,6 +63,7 @@ export const DashboardPage: React.FC = () => {
   const { data: interviewSessions = [] } = useInterviewSessions();
 
   const [hoveredStage, setHoveredStage] = useState<string | null>(null);
+  const [readinessOpen, setReadinessOpen] = useState(false);
 
   const applications = appData?.data || [];
   const counts = appData?.countsByStatus || {
@@ -116,6 +118,49 @@ export const DashboardPage: React.FC = () => {
     readinessComponents.reduce((a, b) => a + b, 0)
   );
 
+  const readinessBreakdown = [
+    {
+      label: 'Profile Completion',
+      earned: readinessComponents[0],
+      max: 25,
+      detail: `${profileCompletion}% profile fields complete`,
+      color: '#FF7043',
+      to: '/profile',
+    },
+    {
+      label: 'Resume ATS Audit',
+      earned: readinessComponents[1],
+      max: 30,
+      detail: activeResume ? `${resumeScore}/100 ATS score` : 'No resume uploaded yet',
+      color: '#22C55E',
+      to: '/resume',
+    },
+    {
+      label: 'Verified Skills',
+      earned: readinessComponents[2],
+      max: 20,
+      detail: `${skillsCount} skills indexed (5+ for full score)`,
+      color: '#38BDF8',
+      to: '/skill-gaps',
+    },
+    {
+      label: 'Active Applications',
+      earned: readinessComponents[3],
+      max: 15,
+      detail: `${submittedApplications} submitted applications`,
+      color: '#A855F7',
+      to: '/applications',
+    },
+    {
+      label: 'Mock Interview Practice',
+      earned: readinessComponents[4],
+      max: 10,
+      detail: `${completedEvaluations} evaluated answers`,
+      color: '#F59E0B',
+      to: '/interview-prep',
+    },
+  ];
+
   const nextSteps = [
     !activeResume && {
       title: 'Upload your resume for ATS audit',
@@ -157,13 +202,16 @@ export const DashboardPage: React.FC = () => {
       {/* Welcome Header */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-6">
         <div>
-          <motion.div
+          <motion.button
             {...popIn(0.03)}
-            className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-muted)]"
+            type="button"
+            onClick={() => setReadinessOpen(true)}
+            className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-[11px] font-medium text-[var(--text-muted)] transition-colors hover:border-[var(--primary)]/50 hover:text-[var(--text-main)]"
           >
             <span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)]" />
             <span>Career Readiness: {careerReadiness}%</span>
-          </motion.div>
+            <span className="text-[10px] text-[var(--primary)]">Inspect</span>
+          </motion.button>
           <motion.h1
             {...popIn(0.07)}
             className="mt-2.5 text-2xl font-semibold tracking-tight text-[var(--text-main)] sm:text-3xl"
@@ -495,13 +543,17 @@ export const DashboardPage: React.FC = () => {
               Live readiness indicators computed from your resume, skills, applications, and interview practice
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setReadinessOpen(true)}
+            className="flex items-center gap-3 rounded-lg p-1 text-left transition-colors hover:bg-[var(--bg-app)]"
+          >
             <div className="text-right">
               <div className="text-xs font-medium text-[var(--text-main)]">Overall Readiness</div>
-              <div className="text-[11px] text-[var(--text-muted)]">Live career score</div>
+              <div className="text-[11px] text-[var(--primary)]">Click for breakdown</div>
             </div>
             <ReadinessGauge value={careerReadiness} size={62} strokeWidth={5} />
-          </div>
+          </button>
         </div>
 
         <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -661,6 +713,85 @@ export const DashboardPage: React.FC = () => {
           </div>
         )}
       </motion.div>
+
+      {/* Career Readiness Breakdown Modal */}
+      <AnimatePresence>
+        {readinessOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            onClick={() => setReadinessOpen(false)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 px-4 backdrop-blur-xs"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 10 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-card)] p-6 shadow-2xl"
+            >
+              <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
+                <div className="flex items-center gap-3">
+                  <ReadinessGauge value={careerReadiness} size={56} strokeWidth={5} />
+                  <div>
+                    <h2 className="text-base font-semibold text-[var(--text-main)]">
+                      Career Readiness Breakdown
+                    </h2>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      Weighted score across your profile, resume, skills, applications, and mock interviews.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setReadinessOpen(false)}
+                  aria-label="Close readiness breakdown"
+                  className="rounded p-1 text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className="mt-4 space-y-3.5">
+                {readinessBreakdown.map((item, idx) => {
+                  const pct = Math.round((item.earned / item.max) * 100);
+                  return (
+                    <button
+                      key={item.label}
+                      type="button"
+                      onClick={() => {
+                        setReadinessOpen(false);
+                        navigate(item.to);
+                      }}
+                      className="block w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] p-3 text-left transition-colors hover:border-[var(--primary)]/45"
+                    >
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-[var(--text-main)]">{item.label}</span>
+                        <span className="font-mono font-semibold text-[var(--text-main)]">
+                          {item.earned} / {item.max} pts
+                        </span>
+                      </div>
+                      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--border-subtle)]">
+                        <motion.div
+                          initial={{ width: 0 }}
+                          animate={{ width: `${pct}%` }}
+                          transition={{ duration: 0.55, delay: idx * 0.05, ease: [0.22, 1, 0.36, 1] }}
+                          className="h-full rounded-full"
+                          style={{ backgroundColor: item.color }}
+                        />
+                      </div>
+                      <div className="mt-1.5 text-[11px] text-[var(--text-muted)]">{item.detail}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </PageTransition>
   );
 };
